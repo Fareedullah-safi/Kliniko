@@ -1,12 +1,12 @@
-import { connection } from "next/server";
-import { Suspense } from "react";
-
+import { requireEditPermission } from "@/Lib/AdminPermission/adminPermissions";
+import { getAdminSession } from "@/Lib/getAllCookies/getAdminSession";
+import connectDB from "@/Lib/mongoDB";
 import KlinikoLoader from "@/app/Components/Kliniko/KlinikoLoader";
-import {
-  doctorHref,
+import { getSectionConfig } from "@/Lib/Kliniko/sections";
+import { validateSectionDraft } from "@/Lib/Kliniko/validateSection";
   doctorSocialLinks,
-  doctorText,
-} from "@/Lib/Kliniko/doctorProfile";
+import KlinikoSection from "@/Models/Kliniko/KlinikoSection";
+import { NextResponse } from "next/server";
 import { getKlinikoContent } from "@/Lib/Kliniko/getKlinikoContent";
 
 import KlinikoAbout from "./Home/KlinikoAbout";

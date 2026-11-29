@@ -3,14 +3,15 @@
  KLINIKO CMS - SECTION CONFIGURATION
  =============================================
 
- Total sections: 11
+ Total sections: 13 (including Photo Albums, Navbar, & Footer)
 
  Rules:
  - RichTextEditor for display text.
  - Regular inputs for structured values.
  - Cloudinary widget for images.
+ - Cloudinary gallery for photo collections.
  - English is required where specified.
- - Dari is optional and hidden for now.
+ - Dari and Pashto are supported for multilingual display.
 
  This configuration is shared by:
  - Admin editor
@@ -41,7 +42,7 @@ const text = (key, label, type = "text") => ({
   required: false,
 });
 
-// Cloudinary image field.
+// Cloudinary single image field.
 // The editor stores both URL and publicId.
 const image = (key, label) => ({
   key,
@@ -50,8 +51,17 @@ const image = (key, label) => ({
   required: false,
 });
 
+// Cloudinary multi-image gallery field.
+// Stores an array of { url, publicId } image objects.
+const gallery = (key, label) => ({
+  key,
+  label,
+  type: "gallery",
+  required: false,
+});
+
 // =============================================
-// ALL 11 KLINIKO SECTIONS
+// ALL KLINIKO SECTIONS
 // =============================================
 
 export const SECTIONS = {
@@ -127,7 +137,7 @@ export const SECTIONS = {
       rich("services-details-description", "Full Service Description", true),
     ],
   },
-  
+
   // ==========================================
   // 4. WHY CHOOSE US
   // ==========================================
@@ -178,7 +188,6 @@ export const SECTIONS = {
     name: "Expert Doctors",
 
     fields: [
-      // rich("badge", "Section Label", false),
       rich("title", "Section Title"),
       rich("bannerHeading", "Doctors Page Banner Heading", false),
       image("detailsBanner", "Doctors Banner Image"),
@@ -218,6 +227,7 @@ export const SECTIONS = {
       text("website", "Website URL"),
     ],
   },
+
   // ==========================================
   // 6. CASE STUDIES
   // ==========================================
@@ -235,11 +245,7 @@ export const SECTIONS = {
     cardFields: [
       rich("title", "Case Title"),
       rich("category", "Category", false),
-
-      //   rich("description", "Case Description", false),
-
       image("image", "Case Image"),
-
       text("link", "Details Link"),
     ],
   },
@@ -281,7 +287,6 @@ export const SECTIONS = {
 
     cardFields: [
       rich("name", "Patient Name"),
-      //   rich("role", "Patient Role", false),
       rich("review", "Patient Review"),
 
       // Rating must remain a numeric value.
@@ -294,6 +299,7 @@ export const SECTIONS = {
   // ==========================================
   // 9. BLOG & NEWS
   // ==========================================
+
   blog: {
     name: "Blog & News",
 
@@ -319,6 +325,11 @@ export const SECTIONS = {
       text("link", "Article Link"),
     ],
   },
+
+  // ==========================================
+  // 10. DEPARTMENTS
+  // ==========================================
+
   departments: {
     name: "Departments",
 
@@ -337,8 +348,31 @@ export const SECTIONS = {
       rich("description", "Full Department Description"),
     ],
   },
+
   // ==========================================
-  // 10. NAVBAR
+  // 11. PHOTO ALBUMS & GALLERY
+  // ==========================================
+
+  albums: {
+    name: "Photo Albums",
+
+    fields: [
+      image("bannerImage", "Banner Image"),
+      rich("title", "Page Title"),
+      rich("sub-title", "Page Subtitle", false),
+    ],
+
+    cardName: "Album",
+
+    cardFields: [
+      image("coverImage", "Cover Image"),
+      rich("title", "Album Title"),
+      rich("subtitle", "Album Subtitle", false),
+      gallery("images", "Album Photos"),
+    ],
+  },
+  // ==========================================
+  // 12. NAVBAR
   // ==========================================
 
   navbar: {
@@ -368,6 +402,10 @@ export const SECTIONS = {
     ],
   },
 
+  // ==========================================
+  // 13. FOOTER
+  // ==========================================
+
   footer: {
     name: "Footer",
 
@@ -390,9 +428,6 @@ export const SECTIONS = {
       rich("newsletterDescription", "Newsletter Description", false),
       rich("newsletterPlaceholder", "Newsletter Email Placeholder", false),
       rich("subscribeText", "Subscribe Button Text", false),
-      // rich("subscribingText", "Submitting Button Text", false),
-
-      // rich("copyright", "Copyright / Credits", false),
     ],
   },
 };
@@ -419,9 +454,9 @@ export function hasSectionCards(section) {
 }
 
 // All supported languages.
-// Dari is stored but not required.
-export const CONTENT_LANGUAGES = ["en", "fa"];
+// Includes English, Dari, and Pashto.
+export const CONTENT_LANGUAGES = ["en", "fa", "ps"];
 
 export const DEFAULT_LANGUAGE = "en";
 
-export const ENABLE_DARI_EDITOR = false;
+export const ENABLE_DARI_EDITOR = true;

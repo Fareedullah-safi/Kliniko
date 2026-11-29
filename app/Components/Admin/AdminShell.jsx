@@ -33,6 +33,7 @@ import {
   UserRound,
   UsersRound,
   X,
+  PictureInPicture,
 } from "lucide-react";
 
 import { useTheme } from "next-themes";
@@ -112,6 +113,11 @@ const NAVIGATION = [
         title: "Departments",
         href: "/admin/kliniko/departments",
         icon: Building2,
+      },
+      {
+        title: "Albums",
+        href: "/admin/kliniko/albums",
+        icon: PictureInPicture,
       },
     ],
   },
