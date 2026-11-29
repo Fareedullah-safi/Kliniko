@@ -368,7 +368,7 @@ export const SECTIONS = {
       image("coverImage", "Cover Image"),
       rich("title", "Album Title"),
       rich("subtitle", "Album Subtitle", false),
-      gallery("images", "Album Photos"),
+      // gallery("images", "Album Photos"),
     ],
   },
   // ==========================================
