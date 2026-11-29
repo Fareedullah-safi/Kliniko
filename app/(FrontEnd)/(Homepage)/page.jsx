@@ -9,6 +9,7 @@ import KlinikoHero from "./Home/KlinikoHero";
 import KlinikoServices from "./Home/KlinikoServices";
 import KlinikoTestimonials from "./Home/KlinikoTestimonials";
 import KlinikoWhyChoose from "./Home/KlinikoWhyChoose";
+import { Suspense } from "react";
 
 const LOADER_DURATION = 3000;
 
