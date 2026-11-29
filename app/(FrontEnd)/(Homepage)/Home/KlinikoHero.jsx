@@ -1,9 +1,17 @@
 "use client";
 
+import {
+  AnimatePresence,
+  motion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
 import { Play, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { createPortal, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 // ==========================================
 // FALLBACK DATA
@@ -406,14 +414,16 @@ function Star({ className = "" }) {
 }
 
 // ==========================================
-// VIDEO MODAL
+// ANIMATED VIDEO MODAL
 // ==========================================
 
 function VideoModal({ onClose, videoId }) {
   const closeButtonRef = useRef(null);
   const modalRef = useRef(null);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     const previousOverflow = document.body.style.overflow;
     const previousFocus = document.activeElement;
 
@@ -455,9 +465,15 @@ function VideoModal({ onClose, videoId }) {
     };
   }, [onClose]);
 
+  if (!mounted) return null;
+
   return createPortal(
-    <div
+    <motion.div
       role="presentation"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.3 }}
       className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-[#021014]/88 p-4 backdrop-blur-md sm:p-8"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
@@ -465,11 +481,15 @@ function VideoModal({ onClose, videoId }) {
         }
       }}
     >
-      <div
+      <motion.div
         role="dialog"
         aria-modal="true"
         aria-label="Kliniko introduction video"
         ref={modalRef}
+        initial={{ opacity: 0, scale: 0.88, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.9, y: 15 }}
+        transition={{ type: "spring", damping: 25, stiffness: 300 }}
         className="relative w-full max-w-[1000px]"
         style={{
           maxWidth: "min(1000px, calc((100dvh - 96px) * 16 / 9))",
@@ -495,14 +515,42 @@ function VideoModal({ onClose, videoId }) {
             allowFullScreen
           />
         </div>
-      </div>
-    </div>,
+      </motion.div>
+    </motion.div>,
     document.body,
   );
 }
 
 // ==========================================
-// MAIN KLINIKO HERO (WITH 11D LOADER BG)
+// FRAMER MOTION ENTRANCE VARIANTS
+// ==========================================
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.15,
+      delayChildren: 0.1,
+    },
+  },
+};
+
+const fadeUpVariants = {
+  hidden: { opacity: 0, y: 32, filter: "blur(6px)" },
+  visible: {
+    opacity: 1,
+    y: 0,
+    filter: "blur(0px)",
+    transition: {
+      duration: 0.85,
+      ease: [0.16, 1, 0.3, 1],
+    },
+  },
+};
+
+// ==========================================
+// MAIN KLINIKO HERO
 // ==========================================
 
 export default function KlinikoHero({ data = null }) {
@@ -510,7 +558,31 @@ export default function KlinikoHero({ data = null }) {
   const sectionRef = useRef(null);
   const canvasRef = useRef(null);
 
-  // 5D Real-Time Quantum Molecular Field Canvas & 9D Spatial Mouse Parallax
+  // ------------------------------------------
+  // ON-MOUSE-SCROLL ANIMATION (FRAMER MOTION)
+  // ------------------------------------------
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start start", "end start"],
+  });
+
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 90,
+    damping: 24,
+    restDelta: 0.001,
+  });
+
+  // Parallax transform mappings on scroll
+  const scrollTextY = useTransform(smoothProgress, [0, 1], [0, 100]);
+  const scrollTextOpacity = useTransform(smoothProgress, [0, 0.75], [1, 0]);
+  const scrollDoctorY = useTransform(smoothProgress, [0, 1], [0, 140]);
+  const scrollDoctorScale = useTransform(smoothProgress, [0, 1], [1, 0.94]);
+  const scrollAuroraY = useTransform(smoothProgress, [0, 1], [0, 200]);
+  const scrollGridY = useTransform(smoothProgress, [0, 1], [0, 60]);
+
+  // ------------------------------------------
+  // 5D Molecular Field Canvas & 9D Spatial Mouse Parallax
+  // ------------------------------------------
   useEffect(() => {
     const canvas = canvasRef.current;
     const section = sectionRef.current;
@@ -531,7 +603,6 @@ export default function KlinikoHero({ data = null }) {
 
     window.addEventListener("resize", handleResize);
 
-    // Create 5D Bioluminescent Dark-Teal & Quantum Violet Molecular Nodes
     const nodeCount = 46;
     const nodes = Array.from({ length: nodeCount }, (_, i) => ({
       x: Math.random() * width,
@@ -558,13 +629,11 @@ export default function KlinikoHero({ data = null }) {
         if (a.x < 0 || a.x > width) a.vx *= -1;
         if (a.y < 0 || a.y > height) a.vy *= -1;
 
-        // Draw glowing molecular node
         ctx.beginPath();
         ctx.arc(a.x, a.y, a.radius, 0, Math.PI * 2);
         ctx.fillStyle = a.color;
         ctx.fill();
 
-        // Draw bioluminescent teal entanglement bonds between nearby nodes
         for (let j = i + 1; j < nodes.length; j++) {
           const b = nodes[j];
           const dx = a.x - b.x;
@@ -587,7 +656,6 @@ export default function KlinikoHero({ data = null }) {
 
     renderCanvas();
 
-    // 9D Interactive Spatial Tilt on Mouse Move
     const handleMouseMove = (e) => {
       if (!section) return;
       const rect = section.getBoundingClientRect();
@@ -642,11 +710,19 @@ export default function KlinikoHero({ data = null }) {
       >
         <style>{heroAnimationStyles}</style>
 
-        {/* 1. 2D BIOLUMINESCENT TEAL PERSPECTIVE GRID MATRIX */}
-        <div className="kl-hero-grid -z-20" aria-hidden="true" />
+        {/* 1. 2D BIOLUMINESCENT TEAL PERSPECTIVE GRID MATRIX (WITH SCROLL DRIFT) */}
+        <motion.div
+          style={{ y: scrollGridY }}
+          className="kl-hero-grid -z-20"
+          aria-hidden="true"
+        />
 
-        {/* 2. 11D VOLUMETRIC AURORA MEMBRANE & AMBIENT GLOW ORBS */}
-        <div className="kl-hero-aurora -z-20" aria-hidden="true" />
+        {/* 2. 11D VOLUMETRIC AURORA MEMBRANE & AMBIENT GLOW ORBS (WITH SCROLL PARALLAX) */}
+        <motion.div
+          style={{ y: scrollAuroraY }}
+          className="kl-hero-aurora -z-20"
+          aria-hidden="true"
+        />
 
         <div
           aria-hidden="true"
@@ -708,23 +784,33 @@ export default function KlinikoHero({ data = null }) {
         <Star className="kl-hero-star-float pointer-events-none absolute top-[6%] -right-7 h-20 w-20" />
 
         {/* HERO GRID */}
-        <div className="relative mx-auto grid w-full max-w-[1540px] grid-cols-1 items-center gap-x-4 pt-16 px-6 sm:px-10 lg:min-h-[600px] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)] lg:px-12 lg:pt-0 xl:min-h-[690px] 2xl:min-h-[750px] 2xl:px-6">
-          {/* LEFT CONTENT */}
-          <div className="relative z-10 pb-8 lg:py-16">
+        <div className="relative mx-auto grid w-full max-w-[1540px] grid-cols-1 items-center gap-x-4 px-6 pt-16 sm:px-10 lg:min-h-[600px] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)] lg:px-12 lg:pt-0 xl:min-h-[690px] 2xl:min-h-[750px] 2xl:px-6">
+          {/* LEFT CONTENT WITH STAGGER ENTRANCE AND SCROLL PARALLAX */}
+          <motion.div
+            style={{ y: scrollTextY, opacity: scrollTextOpacity }}
+            variants={containerVariants}
+            initial="hidden"
+            animate="visible"
+            className="relative z-10 pb-8 lg:py-16"
+          >
             {/* DYNAMIC BADGE */}
             {badge && (
-              <div className="mb-5 inline-flex items-center gap-2.5 rounded-full border border-[#00f5d4]/30 bg-[#05222b]/70 px-4 py-1.5 text-base font-semibold text-[#ecfeff] shadow-[0_0_24px_rgba(0,245,212,0.15)] backdrop-blur-md sm:text-lg xl:text-xl">
+              <motion.div
+                variants={fadeUpVariants}
+                className="mb-5 inline-flex items-center gap-2.5 rounded-full border border-[#00f5d4]/30 bg-[#05222b]/70 px-4 py-1.5 text-base font-semibold text-[#ecfeff] shadow-[0_0_24px_rgba(0,245,212,0.15)] backdrop-blur-md sm:text-lg xl:text-xl"
+              >
                 <span className="h-2.5 w-2.5 rounded-full bg-[#00f5d4] shadow-[0_0_10px_#00f5d4]" />
                 <span
                   dangerouslySetInnerHTML={{
                     __html: badge,
                   }}
                 />
-              </div>
+              </motion.div>
             )}
 
             {/* DYNAMIC TITLE */}
-            <h1
+            <motion.h1
+              variants={fadeUpVariants}
               id="kliniko-hero-heading"
               className="max-w-[790px] text-[clamp(2.5rem,4vw,4.5rem)] leading-[1.13] font-bold tracking-[-0.025em] drop-shadow-[0_4px_24px_rgba(0,0,0,0.5)]"
               dangerouslySetInnerHTML={{
@@ -734,7 +820,8 @@ export default function KlinikoHero({ data = null }) {
 
             {/* DYNAMIC DESCRIPTION */}
             {description && (
-              <div
+              <motion.div
+                variants={fadeUpVariants}
                 className="mt-6 max-w-[660px] text-base leading-relaxed font-medium text-[#d2f4f9]/90 sm:text-lg xl:text-xl"
                 dangerouslySetInnerHTML={{
                   __html: description,
@@ -743,7 +830,10 @@ export default function KlinikoHero({ data = null }) {
             )}
 
             {/* BUTTONS */}
-            <div className="mt-8 flex items-center gap-5 sm:mt-10">
+            <motion.div
+              variants={fadeUpVariants}
+              className="mt-8 flex items-center gap-5 sm:mt-10"
+            >
               {/* DYNAMIC APPOINTMENT BUTTON */}
               {buttonText && (
                 <Link
@@ -771,11 +861,17 @@ export default function KlinikoHero({ data = null }) {
                   <Play className="ml-1 h-5 w-5 fill-white text-white" />
                 </span>
               </button>
-            </div>
-          </div>
+            </motion.div>
+          </motion.div>
 
-          {/* RIGHT DOCTOR IMAGE + 6D GYROSCOPIC PORTAL STAGE */}
-          <div className="kl-hero-portal-stage relative flex h-full items-end justify-center lg:justify-end">
+          {/* RIGHT DOCTOR IMAGE + 6D GYROSCOPIC PORTAL STAGE WITH SCROLL PARALLAX */}
+          <motion.div
+            style={{ y: scrollDoctorY, scale: scrollDoctorScale }}
+            initial={{ opacity: 0, scale: 0.9, y: 40 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
+            className="kl-hero-portal-stage relative flex h-full items-end justify-center lg:justify-end"
+          >
             {/* 6D & 8D Animated Portal Halo Behind Doctor */}
             <div
               aria-hidden="true"
@@ -797,14 +893,16 @@ export default function KlinikoHero({ data = null }) {
               sizes="(max-width: 639px) 300px, (max-width: 1023px) 380px, (max-width: 1279px) 460px, (max-width: 1535px) 520px, 580px"
               className="relative z-10 h-auto w-[min(75vw,300px)] object-contain object-bottom drop-shadow-[0_18px_45px_rgba(0,0,0,0.65)] sm:w-[380px] lg:w-[460px] xl:w-[520px] 2xl:w-[580px]"
             />
-          </div>
+          </motion.div>
         </div>
       </section>
 
-      {/* VIDEO MODAL */}
-      {videoOpen && (
-        <VideoModal videoId={videoId} onClose={() => setVideoOpen(false)} />
-      )}
+      {/* VIDEO MODAL WITH ANIMATE PRESENCE */}
+      <AnimatePresence>
+        {videoOpen && (
+          <VideoModal videoId={videoId} onClose={() => setVideoOpen(false)} />
+        )}
+      </AnimatePresence>
     </>
   );
 }

@@ -298,7 +298,6 @@ export const SECTIONS = {
   // ==========================================
   // 9. BLOG & NEWS
   // ==========================================
-
   blog: {
     name: "Blog & News",
 
@@ -306,32 +305,42 @@ export const SECTIONS = {
       rich("badge", "Section Label", false),
       rich("title", "Section Title"),
       image("detailsBanner", "Blog & Blog Details Banner Image"),
-
-      {
-        ...image("image-Blog-details", "Blog Detail Image"),
-        required: true,
-      },
-      rich("Blog-details-title", "Blog Detail Title", true),
-      rich("Blog-details-description", "Full Blog Description", true),
     ],
 
     cardName: "Article",
 
     cardFields: [
       rich("title", "Article Title"),
-      //   rich("excerpt", "Article Description", false),
       rich("author", "Author", false),
-
-      // Dates need structured values
-      // for sorting and formatting.
       text("date", "Publication Date", "date"),
+      image("image", "Article Card Image"),
 
-      image("image", "Article Image"),
+      text("slug", "Article Slug (example: why-preventive-care-matters-most)"),
+      image("image-Blog-details", "Blog Detail Image"),
+      rich("Blog-details-title", "Blog Detail Title", false),
+      rich("Blog-details-description", "Full Blog Description", true),
 
       text("link", "Article Link"),
     ],
   },
+  departments: {
+    name: "Departments",
 
+    fields: [
+      rich("bannerHeading", "Departments Page Heading", false),
+      image("detailsBanner", "Departments Page Banner Image"),
+    ],
+
+    cardName: "Department",
+
+    cardFields: [
+      rich("title", "Department Title"),
+      text("slug", "Department URL Slug"),
+      { ...image("image", "Department Image"), required: true },
+      rich("shortDescription", "Department Subtitle"),
+      rich("description", "Full Department Description"),
+    ],
+  },
   // ==========================================
   // 10. NAVBAR
   // ==========================================

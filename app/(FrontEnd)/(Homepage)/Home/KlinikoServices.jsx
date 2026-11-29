@@ -13,7 +13,16 @@ import {
   Stethoscope,
 } from "lucide-react";
 
-import { animate, motion, useMotionValue } from "motion/react";
+import {
+  MotionConfig,
+  animate,
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -25,6 +34,10 @@ import {
   useState,
 } from "react";
 import sanitizeHtml from "sanitize-html";
+
+// Safe layout effect to eliminate SSR console warnings
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 const GAP = 24;
 const INTERVAL = 3000;
@@ -97,7 +110,7 @@ function rich(html = "") {
     .replace(/[\u200b-\u200d\ufeff]/g, "")
     .replace(
       /<\/(?:p|div|h[1-6])\s*>\s*<(?:p|div|h[1-6])(?:\s[^>]*)?>/gi,
-      "<br>",
+      "\n",
     );
 
   return sanitizeHtml(value, {
@@ -210,7 +223,7 @@ function SectionIcon() {
 }
 
 // ==========================================
-// SERVICE CARD - ORIGINAL DESIGN
+// SERVICE CARD - ORIGINAL DESIGN + MOTION
 // ==========================================
 
 function ServiceCard({ service, width }) {
@@ -228,13 +241,15 @@ function ServiceCard({ service, width }) {
         idle: {
           backgroundColor: "#FFFFFF",
           boxShadow: "0 0 0 rgba(12,30,80,0)",
+          y: 0,
         },
         hover: {
           backgroundColor: "#101E50",
           boxShadow: "0 18px 45px rgba(12,30,80,.15)",
+          y: -8,
         },
       }}
-      transition={{ duration: 0.4 }}
+      transition={{ type: "spring", stiffness: 240, damping: 22 }}
       onFocusCapture={() => setFocused(true)}
       onBlurCapture={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) {
@@ -252,6 +267,7 @@ function ServiceCard({ service, width }) {
               idle: { opacity: 0 },
               hover: { opacity: 1 },
             }}
+            transition={{ duration: 0.35 }}
             className="absolute inset-0 bg-gradient-to-r from-[#6357ED] via-[#3385D9] to-[#139DB3]"
           />
 
@@ -288,6 +304,7 @@ function ServiceCard({ service, width }) {
             idle: { color: "#D0EBF0" },
             hover: { color: "#174477" },
           }}
+          transition={{ duration: 0.35 }}
           className="text-[38px] leading-none font-bold sm:text-[42px]"
         >
           {service.number}
@@ -296,35 +313,41 @@ function ServiceCard({ service, width }) {
 
       {/* CARD TITLE */}
       <div className="mt-8 min-h-[80px]">
-        <motion.h3
-          variants={{
-            idle: { color: "#101D4E" },
-            hover: { color: "#FFFFFF" },
-          }}
-          className="text-[21px] leading-[1.45] font-semibold sm:text-[23px] xl:text-[25px]"
+        <Link
+          href="/services"
+          className="group inline-block focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[#159BB1]"
         >
-          <motion.span
+          <motion.h3
             variants={{
-              idle: { backgroundSize: "0% 2px" },
-              hover: { backgroundSize: "100% 2px" },
+              idle: { color: "#101D4E" },
+              hover: { color: "#FFFFFF" },
             }}
-            transition={{ duration: 0.38 }}
-            style={{
-              backgroundImage: "linear-gradient(#FFFFFF,#FFFFFF)",
-              backgroundRepeat: "no-repeat",
-              backgroundPosition: "left bottom",
-              boxDecorationBreak: "clone",
-              WebkitBoxDecorationBreak: "clone",
-              paddingBottom: "4px",
-            }}
+            transition={{ duration: 0.35 }}
+            className="text-[21px] leading-[1.45] font-semibold sm:text-[23px] xl:text-[25px]"
           >
-            <span
-              dangerouslySetInnerHTML={{
-                __html: service.title,
+            <motion.span
+              variants={{
+                idle: { backgroundSize: "0% 2px" },
+                hover: { backgroundSize: "100% 2px" },
               }}
-            />
-          </motion.span>
-        </motion.h3>
+              transition={{ duration: 0.38 }}
+              style={{
+                backgroundImage: "linear-gradient(#FFFFFF,#FFFFFF)",
+                backgroundRepeat: "no-repeat",
+                backgroundPosition: "left bottom",
+                boxDecorationBreak: "clone",
+                WebkitBoxDecorationBreak: "clone",
+                paddingBottom: "4px",
+              }}
+            >
+              <span
+                dangerouslySetInnerHTML={{
+                  __html: service.title,
+                }}
+              />
+            </motion.span>
+          </motion.h3>
+        </Link>
       </div>
 
       {/* CARD DESCRIPTION */}
@@ -333,6 +356,7 @@ function ServiceCard({ service, width }) {
           idle: { color: "#78818A" },
           hover: { color: "#E1E9F4" },
         }}
+        transition={{ duration: 0.35 }}
         className="mt-3 flex-1 text-[15px] leading-[1.75] sm:text-[16px]"
       >
         <span
@@ -348,6 +372,7 @@ function ServiceCard({ service, width }) {
           idle: { borderColor: "#E8EDF0" },
           hover: { borderColor: "rgba(255,255,255,.2)" },
         }}
+        transition={{ duration: 0.35 }}
         className="mt-5 border-t pt-6"
       >
         <Link
@@ -359,6 +384,7 @@ function ServiceCard({ service, width }) {
               idle: { opacity: 0 },
               hover: { opacity: 1 },
             }}
+            transition={{ duration: 0.35 }}
             className="absolute inset-0 bg-gradient-to-r from-[#6255EC] via-[#327BD9] to-[#139DB3]"
           />
 
@@ -374,6 +400,12 @@ function ServiceCard({ service, width }) {
 // ==========================================
 
 export default function KlinikoServices({ data = {}, cards = [] }) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   // Use MongoDB cards when available.
   const services = useMemo(() => {
     const saved = Array.isArray(cards)
@@ -419,13 +451,14 @@ export default function KlinikoServices({ data = {}, cards = [] }) {
     [services, count, padding],
   );
 
-  // Section text. No description underneath.
+  // Section text.
   const badge = rich(data?.badge?.en || "Service");
   const title = rich(
-    data?.title?.en || "Delivering Trusted Medical<br>Care With Precision",
+    data?.title?.en || "Delivering Trusted Medical Care With Precision",
   );
 
   const viewportRef = useRef(null);
+  const sectionRef = useRef(null);
   const indexRef = useRef(padding);
   const stepRef = useRef(0);
   const animationRef = useRef(null);
@@ -442,11 +475,27 @@ export default function KlinikoServices({ data = {}, cards = [] }) {
   const [cardWidth, setCardWidth] = useState(0);
   const [playing, setPlaying] = useState(true);
 
+  // Parallax on mouse-scroll
+  const prefersReducedMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start end", "end start"],
+  });
+
+  const smoothScroll = useSpring(scrollYProgress, {
+    stiffness: 75,
+    damping: 24,
+    restDelta: 0.001,
+  });
+
+  const crossesY1 = useTransform(smoothScroll, [0, 1], [40, -40]);
+  const crossesY2 = useTransform(smoothScroll, [0, 1], [20, -20]);
+
   // ========================================
   // RESPONSIVE WIDTH AND INITIAL POSITION
   // ========================================
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const viewport = viewportRef.current;
     if (!viewport) return;
 
@@ -620,128 +669,167 @@ export default function KlinikoServices({ data = {}, cards = [] }) {
     [],
   );
 
-  // ========================================
-  // ORIGINAL DESIGN
-  // ========================================
-
   return (
-    <section
-      aria-labelledby="kliniko-services-title"
-      className="relative isolate overflow-hidden bg-[#F1F8F5] py-20 sm:py-24 lg:py-[100px]"
-    >
-      {/* BACKGROUND CROSSES */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+    <MotionConfig reducedMotion="user">
+      <section
+        ref={sectionRef}
+        aria-labelledby="kliniko-services-title"
+        className="relative isolate overflow-hidden bg-[#F1F8F5] py-20 sm:py-24 lg:py-[100px]"
       >
-        {CROSSES.map(([top, left, size, filled], index) => (
-          <div
-            key={index}
-            className="absolute opacity-80"
-            style={{ top, left }}
-          >
-            <MedicalCross size={size} filled={filled} />
-          </div>
-        ))}
-      </div>
-
-      <div className="mx-auto w-full max-w-[1540px] px-6 sm:px-10 lg:px-12 2xl:px-6">
-        {/* HEADING - WITHOUT DESCRIPTION */}
-        <div className="mx-auto max-w-[850px] text-center">
-          <div className="flex items-center justify-center gap-2">
-            <SectionIcon />
-
-            <span
-              className="text-[18px] font-semibold text-[#101D4E]"
-              dangerouslySetInnerHTML={{ __html: badge }}
-            />
-
-            <SectionIcon />
-          </div>
-
-          <h2
-            id="kliniko-services-title"
-            className="mx-auto mt-5 max-w-[750px] text-[clamp(2rem,3.3vw,3.25rem)] leading-[1.2] font-bold tracking-[-0.025em] text-[#101D4E]"
-            dangerouslySetInnerHTML={{ __html: title }}
-          />
+        {/* BACKGROUND CROSSES (100% HYDRATION-SAFE DUAL DEPTH SCROLL PARALLAX) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+        >
+          {CROSSES.map(([top, left, size, filled], index) => (
+            <motion.div
+              key={index}
+              className="absolute opacity-80"
+              style={{
+                top,
+                left,
+                y:
+                  mounted && !prefersReducedMotion
+                    ? index % 2 === 0
+                      ? crossesY1
+                      : crossesY2
+                    : undefined,
+              }}
+            >
+              <MedicalCross size={size} filled={filled} />
+            </motion.div>
+          ))}
         </div>
 
-        {/* SLIDER */}
-        <div
-          ref={viewportRef}
-          dir="ltr"
-          role="region"
-          aria-roledescription="carousel"
-          aria-label="Medical services"
-          aria-live="off"
-          className="mt-12 min-w-0 overflow-hidden rounded-[20px] lg:mt-14"
-          onFocusCapture={() => {
-            focusRef.current = true;
-          }}
-          onBlurCapture={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) {
-              focusRef.current = false;
-            }
-          }}
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
-          onTouchCancel={handleTouchEnd}
-          style={{ touchAction: "pan-y" }}
-        >
+        <div className="mx-auto w-full max-w-[1540px] px-6 sm:px-10 lg:px-12 2xl:px-6">
+          {/* HEADING - WITH WOW STAGGER ENTRANCE */}
           <motion.div
-            style={{
-              x,
-              opacity: cardWidth > 0 ? 1 : 0,
-            }}
-            className="flex w-full items-stretch gap-6 will-change-transform"
+            initial={{ opacity: 0, y: 32 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+            className="mx-auto max-w-[850px] text-center"
           >
-            {slides.map((service, index) => (
-              <ServiceCard
-                key={`${service.id}-${index}`}
-                service={service}
-                width={cardWidth || 350}
+            <div className="flex items-center justify-center gap-2">
+              <SectionIcon />
+              <span
+                className="text-[18px] font-semibold text-[#101D4E]"
+                dangerouslySetInnerHTML={{ __html: badge }}
               />
-            ))}
+              <SectionIcon />
+            </div>
+
+            {/* CLICKABLE /services HEADING WITH CLEAN HOVER ANIMATION */}
+            <div className="mt-5">
+              <motion.h2
+                id="kliniko-services-title"
+                whileHover={{ color: "#159BB1" }}
+                transition={{ duration: 0.25 }}
+                className="mx-auto max-w-[750px] text-[clamp(2rem,3.3vw,3.25rem)] leading-[1.2] font-bold tracking-[-0.025em] text-[#101D4E] transition-colors"
+                dangerouslySetInnerHTML={{ __html: title }}
+              />
+            </div>
+          </motion.div>
+
+          {/* SLIDER (RETAINED INTACT) */}
+          <motion.div
+            initial={{ opacity: 0, y: 40 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <div
+              ref={viewportRef}
+              dir="ltr"
+              role="region"
+              aria-roledescription="carousel"
+              aria-label="Medical services"
+              aria-live="off"
+              className="mt-12 min-w-0 overflow-hidden rounded-[20px] lg:mt-14"
+              onFocusCapture={() => {
+                focusRef.current = true;
+              }}
+              onBlurCapture={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) {
+                  focusRef.current = false;
+                }
+              }}
+              onTouchStart={handleTouchStart}
+              onTouchEnd={handleTouchEnd}
+              onTouchCancel={handleTouchEnd}
+              style={{ touchAction: "pan-y" }}
+            >
+              <motion.div
+                style={{
+                  x,
+                  opacity: cardWidth > 0 ? 1 : 0,
+                }}
+                className="flex w-full items-stretch gap-6 will-change-transform"
+              >
+                {slides.map((service, index) => (
+                  <ServiceCard
+                    key={`${service.id}-${index}`}
+                    service={service}
+                    width={cardWidth || 350}
+                  />
+                ))}
+              </motion.div>
+            </div>
+          </motion.div>
+
+          {/* SLIDER BUTTONS */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.5 }}
+            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+            className="mt-10 flex items-center justify-center"
+          >
+            <div className="flex items-center gap-2 rounded-full border border-[#B5E3E7] bg-white/75 p-1.5">
+              <motion.button
+                type="button"
+                onClick={() => move(-1)}
+                aria-label="Previous service"
+                whileHover={{ scale: 1.08 }}
+                whileTap={{ scale: 0.92 }}
+                transition={{ type: "spring", stiffness: 350, damping: 18 }}
+                className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-[#E9F4F3] text-[#101D4E] transition-colors duration-300 hover:bg-[#159BB1] hover:text-white"
+              >
+                <ChevronLeft size={23} />
+              </motion.button>
+
+              <motion.button
+                type="button"
+                onClick={() => setPlaying((value) => !value)}
+                aria-label={playing ? "Pause slider" : "Play slider"}
+                aria-pressed={!playing}
+                whileHover={{ scale: 1.08 }}
+                whileTap={{ scale: 0.92 }}
+                transition={{ type: "spring", stiffness: 350, damping: 18 }}
+                className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-[#159BB1] text-white transition-colors duration-300 hover:bg-[#101E50]"
+              >
+                {playing ? (
+                  <Pause size={19} fill="currentColor" />
+                ) : (
+                  <Play size={19} fill="currentColor" />
+                )}
+              </motion.button>
+
+              <motion.button
+                type="button"
+                onClick={() => move(1)}
+                aria-label="Next service"
+                whileHover={{ scale: 1.08 }}
+                whileTap={{ scale: 0.92 }}
+                transition={{ type: "spring", stiffness: 350, damping: 18 }}
+                className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-[#E9F4F3] text-[#101D4E] transition-colors duration-300 hover:bg-[#159BB1] hover:text-white"
+              >
+                <ChevronRight size={23} />
+              </motion.button>
+            </div>
           </motion.div>
         </div>
-
-        {/* SLIDER BUTTONS */}
-        <div className="mt-10 flex items-center justify-center">
-          <div className="flex items-center gap-2 rounded-full border border-[#B5E3E7] bg-white/75 p-1.5">
-            <button
-              type="button"
-              onClick={() => move(-1)}
-              aria-label="Previous service"
-              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-[#E9F4F3] text-[#101D4E] transition-colors duration-300 hover:bg-[#159BB1] hover:text-white"
-            >
-              <ChevronLeft size={23} />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setPlaying((value) => !value)}
-              aria-label={playing ? "Pause slider" : "Play slider"}
-              aria-pressed={!playing}
-              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-[#159BB1] text-white transition-colors duration-300 hover:bg-[#101E50]"
-            >
-              {playing ? (
-                <Pause size={19} fill="currentColor" />
-              ) : (
-                <Play size={19} fill="currentColor" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => move(1)}
-              aria-label="Next service"
-              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-[#E9F4F3] text-[#101D4E] transition-colors duration-300 hover:bg-[#159BB1] hover:text-white"
-            >
-              <ChevronRight size={23} />
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
+      </section>
+    </MotionConfig>
   );
 }

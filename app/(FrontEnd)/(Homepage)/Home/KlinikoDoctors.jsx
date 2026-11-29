@@ -4,6 +4,7 @@ import { Globe, Share2, Stethoscope } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   FaFacebookF,
@@ -406,7 +407,8 @@ function DoctorShare({ doctor }) {
   );
 }
 
-function DoctorCard({ doctor, index }) {
+function DoctorCard({ doctor, index, directoryPreview }) {
+  const cardHref = directoryPreview ? "/our-doctors" : doctor.href;
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [imageError, setImageError] = useState(false);
@@ -469,10 +471,10 @@ function DoctorCard({ doctor, index }) {
       }}
       className="relative flex h-full min-w-0 flex-col rounded-[28px] p-[13px] pb-6 sm:p-[14px] sm:pb-7"
     >
-      {doctor.href ? (
+      {cardHref ? (
         <Link
-          href={doctor.href}
-          aria-label={`View ${doctor.nameText}'s profile`}
+          href={cardHref}
+          aria-label={directoryPreview ? `Browse our doctors: ${doctor.nameText}` : `View ${doctor.nameText}'s profile`}
           className="block rounded-[27px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#159DB5]"
         >
           {portrait}
@@ -490,7 +492,7 @@ function DoctorCard({ doctor, index }) {
             }}
             className="text-[22px] leading-[1.3] font-bold tracking-[-0.02em] sm:text-[25px] xl:text-[21px] 2xl:text-[27px]"
           >
-            {doctor.href ? <Link href={doctor.href}>{name}</Link> : name}
+            {cardHref ? <Link href={cardHref}>{name}</Link> : name}
           </motion.h3>
 
           <motion.span
@@ -518,7 +520,10 @@ function DoctorCard({ doctor, index }) {
   );
 }
 
-export default function KlinikoDoctors({ data = {}, cards = [] }) {
+export default function KlinikoDoctors({ data = {}, cards = [], directoryPreview }) {
+  const pathname = usePathname();
+  const path = pathname?.replace(/\/+$/, "") || "/";
+  const isPreview = directoryPreview ?? (path === "/" || path === "/services");
   const badge = rich(english(data.badge) || "Our Expert Doctors");
   const title = rich(
     english(data.title) || "Trusted Doctors Committed<br>to Your Well-Being",
@@ -531,7 +536,9 @@ export default function KlinikoDoctors({ data = {}, cards = [] }) {
 
     const source = saved.length ? saved : DEFAULT_DOCTORS;
 
-    return source.map((card, index) => {
+    const visibleCards = isPreview ? source.slice(0, 4) : source;
+
+    return visibleCards.map((card, index) => {
       const fallback = DEFAULT_DOCTORS[index % DEFAULT_DOCTORS.length];
 
       const nameHtml = rich(english(card.name) || fallback.name, true);
@@ -557,7 +564,7 @@ export default function KlinikoDoctors({ data = {}, cards = [] }) {
         },
       };
     });
-  }, [cards]);
+  }, [cards, isPreview]);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -607,7 +614,7 @@ export default function KlinikoDoctors({ data = {}, cards = [] }) {
                 }}
                 className="h-full min-w-0"
               >
-                <DoctorCard doctor={doctor} index={index} />
+                <DoctorCard directoryPreview={isPreview} doctor={doctor} index={index} />
               </motion.div>
             ))}
           </div>
