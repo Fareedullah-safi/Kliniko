@@ -1,3 +1,9 @@
+import { connection } from "next/server";
+import {
+  doctorHref,
+  doctorSocialLinks,
+  doctorText,
+} from "@/Lib/Kliniko/doctorProfile";
 import KlinikoLoader from "@/app/Components/Kliniko/KlinikoLoader";
 import { getKlinikoContent } from "@/Lib/Kliniko/getKlinikoContent";
 import KlinikoAbout from "./Home/KlinikoAbout";
