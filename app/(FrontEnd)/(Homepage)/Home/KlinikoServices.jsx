@@ -44,7 +44,7 @@ const INTERVAL = 3000;
 const DURATION = 0.75;
 
 // ==========================================
-// DEFAULT SERVICES
+// DEFAULT SERVICES FALLBACKS
 // ==========================================
 
 const DEFAULT_SERVICES = [
@@ -54,7 +54,8 @@ const DEFAULT_SERVICES = [
     description:
       "Professional medical consultations and personalized healthcare guidance for patients.",
     icon: FlaskConical,
-    href: "/services/consultation",
+    slug: "advanced-medical-consultation",
+    href: "/services/advanced-medical-consultation",
   },
   {
     id: 2,
@@ -62,7 +63,8 @@ const DEFAULT_SERVICES = [
     description:
       "Immediate medical support for urgent illnesses, injuries, and life-threatening conditions.",
     icon: Siren,
-    href: "/services/emergency-care",
+    slug: "emergency-critical-care",
+    href: "/services/emergency-critical-care",
   },
   {
     id: 3,
@@ -70,7 +72,8 @@ const DEFAULT_SERVICES = [
     description:
       "Accurate blood tests, imaging, ECG, and other diagnostics for timely medical decisions.",
     icon: Microscope,
-    href: "/services/diagnostics",
+    slug: "diagnostics-laboratory-services",
+    href: "/services/diagnostics-laboratory-services",
   },
   {
     id: 4,
@@ -78,22 +81,25 @@ const DEFAULT_SERVICES = [
     description:
       "Our doctors provide timely checkups and essential medical guidance with complete care.",
     icon: Stethoscope,
-    href: "/services/general-medicine",
+    slug: "general-medicine-primary-care",
+    href: "/services/general-medicine-primary-care",
   },
   {
     id: 5,
-    title: "Cardiology & Heart Care",
+    title: "Cardiology Consultations",
     description:
       "Comprehensive heart health consultations and personalized medical care.",
     icon: HeartPulse,
-    href: "/services/cardiology",
+    slug: "cardiology-consultations",
+    href: "/services/cardiology-consultations",
   },
   {
     id: 6,
-    title: "Preventive Health Checkups",
+    title: "Pediatric Care",
     description: "Routine health examinations focused on long-term wellness.",
     icon: Activity,
-    href: "/services/health-checkups",
+    slug: "pediatric-care",
+    href: "/services/pediatric-care",
   },
 ];
 
@@ -127,10 +133,66 @@ function rich(html = "") {
   }).trim();
 }
 
-// ==========================================
-// SAFE URL
-// ==========================================
+// Generate a URL-friendly slug
+function createSlug(text = "") {
+  return text
+    .toString()
+    .toLowerCase()
+    .replace(/<[^>]*>/g, "")
+    .replace(/&(?:nbsp|#160|#xA0);/gi, " ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
 
+// Resolves slug-based link even if admin provides generic '/services' or '/services-details'
+function getServiceHref(card, fallbackHref = "/services") {
+  // 1. Explicit slug defined on card
+  if (typeof card?.slug === "string" && card.slug.trim()) {
+    const cleanSlug = card.slug
+      .trim()
+      .toLowerCase()
+      .replace(/^\/|\/$/g, "");
+    return `/services/${cleanSlug}`;
+  }
+
+  // 2. Link defined on card
+  if (typeof card?.link === "string" && card.link.trim()) {
+    const rawLink = card.link.trim();
+    const clean = rawLink.replace(/^\/|\/$/g, "");
+
+    // If it's a generic page path, fall through to slugify title
+    if (
+      clean !== "services-details" &&
+      clean !== "service-details" &&
+      clean !== "services" &&
+      clean !== ""
+    ) {
+      if (clean.startsWith("services/")) {
+        return `/${clean}`;
+      }
+      if (!rawLink.includes("/") && !rawLink.startsWith("http")) {
+        return `/services/${clean.toLowerCase()}`;
+      }
+      return rawLink;
+    }
+  }
+
+  // 3. Generate slug from title
+  const rawTitle = card?.title?.en ?? card?.title;
+  if (typeof rawTitle === "string" && rawTitle.trim()) {
+    const slug = createSlug(rawTitle);
+    if (slug) return `/services/${slug}`;
+  }
+
+  // 4. Fallback to ID
+  if (card?.id) {
+    return `/services/${card.id}`;
+  }
+
+  return fallbackHref;
+}
+
+// Safe URL utility for external image paths
 function safeUrl(value, fallback = "") {
   if (typeof value !== "string") return fallback;
 
@@ -143,7 +205,6 @@ function safeUrl(value, fallback = "") {
 
   try {
     const parsed = new URL(url);
-
     if (
       ["https:", "http:"].includes(parsed.protocol) &&
       !parsed.username &&
@@ -223,7 +284,7 @@ function SectionIcon() {
 }
 
 // ==========================================
-// SERVICE CARD - ORIGINAL DESIGN + MOTION
+// SERVICE CARD - UPDATED WITH SLUG LINKS
 // ==========================================
 
 function ServiceCard({ service, width }) {
@@ -311,10 +372,10 @@ function ServiceCard({ service, width }) {
         </motion.span>
       </div>
 
-      {/* CARD TITLE */}
+      {/* CARD TITLE - LINKED TO SLUG DETAIL PAGE */}
       <div className="mt-8 min-h-[80px]">
         <Link
-          href="/services"
+          href={service.href}
           className="group inline-block focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[#159BB1]"
         >
           <motion.h3
@@ -366,7 +427,7 @@ function ServiceCard({ service, width }) {
         />
       </motion.p>
 
-      {/* READ MORE BUTTON */}
+      {/* READ MORE BUTTON - LINKED TO SLUG DETAIL PAGE */}
       <motion.div
         variants={{
           idle: { borderColor: "#E8EDF0" },
@@ -406,7 +467,7 @@ export default function KlinikoServices({ data = {}, cards = [] }) {
     setMounted(true);
   }, []);
 
-  // Use MongoDB cards when available.
+  // Use MongoDB cards when available with automatic slug resolution
   const services = useMemo(() => {
     const saved = Array.isArray(cards)
       ? cards.filter(
@@ -431,27 +492,23 @@ export default function KlinikoServices({ data = {}, cards = [] }) {
         ),
         image: safeUrl(card.image),
         icon: fallback.icon,
-        href: safeUrl(card.link ?? card.href, fallback.href),
+        href: getServiceHref(card, fallback.href),
       };
     });
   }, [cards]);
 
   const count = services.length;
-
-  // Padded copies prevent empty space on both ends.
   const padding = Math.max(3, count);
 
   const slides = useMemo(
     () =>
       Array.from({ length: count + padding * 2 }, (_, index) => {
         const serviceIndex = (((index - padding) % count) + count) % count;
-
         return services[serviceIndex];
       }),
     [services, count, padding],
   );
 
-  // Section text.
   const badge = rich(data?.badge?.en || "Service");
   const title = rich(
     data?.title?.en || "Delivering Trusted Medical Care With Precision",
@@ -475,7 +532,7 @@ export default function KlinikoServices({ data = {}, cards = [] }) {
   const [cardWidth, setCardWidth] = useState(0);
   const [playing, setPlaying] = useState(true);
 
-  // Parallax on mouse-scroll
+  // Hydration-safe mouse scroll parallax
   const prefersReducedMotion = useReducedMotion();
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -579,7 +636,6 @@ export default function KlinikoServices({ data = {}, cards = [] }) {
         onComplete: () => {
           indexRef.current = next;
 
-          // Reset inside the identical card copies.
           if (indexRef.current >= padding + count) {
             indexRef.current -= count;
           }
@@ -676,7 +732,7 @@ export default function KlinikoServices({ data = {}, cards = [] }) {
         aria-labelledby="kliniko-services-title"
         className="relative isolate overflow-hidden bg-[#F1F8F5] py-20 sm:py-24 lg:py-[100px]"
       >
-        {/* BACKGROUND CROSSES (100% HYDRATION-SAFE DUAL DEPTH SCROLL PARALLAX) */}
+        {/* BACKGROUND CROSSES (100% HYDRATION-SAFE SCROLL PARALLAX) */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
@@ -719,19 +775,24 @@ export default function KlinikoServices({ data = {}, cards = [] }) {
               <SectionIcon />
             </div>
 
-            {/* CLICKABLE /services HEADING WITH CLEAN HOVER ANIMATION */}
+            {/* CLICKABLE /services MAIN SECTION TITLE */}
             <div className="mt-5">
-              <motion.h2
-                id="kliniko-services-title"
-                whileHover={{ color: "#159BB1" }}
-                transition={{ duration: 0.25 }}
-                className="mx-auto max-w-[750px] text-[clamp(2rem,3.3vw,3.25rem)] leading-[1.2] font-bold tracking-[-0.025em] text-[#101D4E] transition-colors"
-                dangerouslySetInnerHTML={{ __html: title }}
-              />
+              <Link
+                href="/services"
+                className="group inline-block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#159BB1]"
+              >
+                <motion.h2
+                  id="kliniko-services-title"
+                  whileHover={{ color: "#159BB1" }}
+                  transition={{ duration: 0.25 }}
+                  className="mx-auto max-w-[750px] cursor-pointer text-[clamp(2rem,3.3vw,3.25rem)] leading-[1.2] font-bold tracking-[-0.025em] text-[#101D4E] transition-colors"
+                  dangerouslySetInnerHTML={{ __html: title }}
+                />
+              </Link>
             </div>
           </motion.div>
 
-          {/* SLIDER (RETAINED INTACT) */}
+          {/* SLIDER */}
           <motion.div
             initial={{ opacity: 0, y: 40 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -777,7 +838,7 @@ export default function KlinikoServices({ data = {}, cards = [] }) {
             </div>
           </motion.div>
 
-          {/* SLIDER BUTTONS */}
+          {/* SLIDER CONTROLS */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}

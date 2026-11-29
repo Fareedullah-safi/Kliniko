@@ -114,24 +114,20 @@ export const SECTIONS = {
       rich("bannerHeading", "Services Page Banner Heading", false),
       image("detailsBanner", "Services Page Banner Image"),
       rich("sidebarTitle", "Service Details Sidebar Heading", true),
-      {
-        ...image("image-services-details", "Service Detail Image"),
-        required: true,
-      },
-      rich("services-details-title", "Service Detail Title", true),
-      rich("services-details-description", "Full Service Description", true),
     ],
 
     cardName: "Service",
 
     cardFields: [
       rich("title", "Service Title"),
-      rich("description", "Service Description"),
-      image("image", "Service Image"),
+      rich("description", "Service Short Description"),
+      image("image", "Service Card Thumbnail Image"),
+      image("image-services-details", "Service Detail Page Banner / Image"), // Dedicated detail image
       text("link", "Service Link"),
+      rich("services-details-description", "Full Service Description", true),
     ],
   },
-
+  
   // ==========================================
   // 4. WHY CHOOSE US
   // ==========================================
