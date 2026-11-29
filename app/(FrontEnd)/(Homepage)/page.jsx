@@ -1,14 +1,5 @@
-import { requireEditPermission } from "@/Lib/AdminPermission/adminPermissions";
-import { getAdminSession } from "@/Lib/getAllCookies/getAdminSession";
-import connectDB from "@/Lib/mongoDB";
 import KlinikoLoader from "@/app/Components/Kliniko/KlinikoLoader";
-import { getSectionConfig } from "@/Lib/Kliniko/sections";
-import { validateSectionDraft } from "@/Lib/Kliniko/validateSection";
-  doctorSocialLinks,
-import KlinikoSection from "@/Models/Kliniko/KlinikoSection";
-import { NextResponse } from "next/server";
 import { getKlinikoContent } from "@/Lib/Kliniko/getKlinikoContent";
-
 import KlinikoAbout from "./Home/KlinikoAbout";
 import KlinikoAppointment from "./Home/KlinikoAppointment";
 import KlinikoBlogNews from "./Home/KlinikoBlogNews";
