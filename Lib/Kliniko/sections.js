@@ -370,7 +370,7 @@ export const SECTIONS = {
       image("coverImage", "Cover Image"),
       rich("title", "Album Title"),
       rich("subtitle", "Album Subtitle", false),
-      // gallery("images", "Album Photos"),
+      gallery("images", "Album Photos"),
     ],
   },
   // ==========================================
@@ -462,3 +462,4 @@ export const CONTENT_LANGUAGES = ["en", "fa", "ps"];
 export const DEFAULT_LANGUAGE = "en";
 
 export const ENABLE_DARI_EDITOR = true;
+  

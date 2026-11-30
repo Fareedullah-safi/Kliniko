@@ -1,15 +1,16 @@
 "use client";
+
 import AdminStickyFooter from "@/app/Components/Admin/AdminStickyFooter";
 import { useKlinikoLanguage } from "@/app/Components/Admin/Kliniko/KlinikoLanguageProvider";
 import KlinikoLanguageBall from "@/app/Components/Admin/KlinikoLanguageBall";
 import { SECTIONS } from "@/Lib/Kliniko/sections";
 import RichTextEditor from "@/Lib/PageBuilder/blocks/shared/RichTextEditor";
+
 import {
   AlertCircle,
   CheckCircle2,
   ChevronDown,
   ImagePlus,
-  LoaderCircle,
   Plus,
   Trash2,
   Upload,
@@ -18,9 +19,7 @@ import { useParams } from "next/navigation";
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-// ==========================================
-// CLOUDINARY WIDGET STYLING
-// ==========================================
+
 function cloudinaryStyles(isDark) {
   return {
     palette: isDark
@@ -56,31 +55,37 @@ function cloudinaryStyles(isDark) {
         },
   };
 }
-// ==========================================
-// EMPTY SECTION DATA
-// ==========================================
-function blankFields(fields) {
-  const data = {};
-  for (const field of fields) {
-    data[field.key] = field.type === "rich" ? {} : "";
-    if (field.type === "image") {
-      data[`${field.key}PublicId`] = "";
-    }
-  }
-  return data;
+
+// Accept older URL strings and the current { url, publicId } format.
+function normalizeGallery(value) {
+  const items = Array.isArray(value) ? value : value ? [value] : [];
+
+  return items
+    .map((item) => {
+      if (typeof item === "string") {
+        return { url: item.trim(), publicId: "" };
+      }
+
+      if (!item || typeof item !== "object") return null;
+
+      const url = item.url || item.secure_url;
+      if (typeof url !== "string") return null;
+
+      return {
+        ...item,
+        url: url.trim(),
+        publicId: item.publicId || item.public_id || "",
+      };
+    })
+    .filter((photo) => photo?.url);
 }
-function blankSection(config) {
-  return {
-    content: blankFields(config.fields),
-    cards: [],
-  };
-}
-// Keep translations for every language added in the Languages admin.
-// Pictures, URLs, numbers and dates remain common across languages.
+
 function normalizeTranslations(value) {
   if (typeof value === "string") return { en: value };
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+
   const result = {};
+
   for (const [code, text] of Object.entries(value)) {
     if (
       /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(code) &&
@@ -89,68 +94,71 @@ function normalizeTranslations(value) {
       result[code.toLowerCase()] = text;
     }
   }
+
   return result;
 }
-// ==========================================
-// NORMALIZE MONGODB DATA
-// ==========================================
-function normalizeFields(fields, values = {}) {
-  const result = blankFields(fields);
+
+function normalizeFields(fields = [], values = {}) {
+  const result = {};
+
   for (const field of fields) {
     const value = values?.[field.key];
+
+    if (field.type === "gallery") {
+      result[field.key] = normalizeGallery(value);
+      continue;
+    }
+
     if (field.type === "rich") {
       result[field.key] = normalizeTranslations(value);
-    } else if (field.type === "image") {
+      continue;
+    }
+
+    if (field.type === "image") {
       result[field.key] = typeof value === "string" ? value : value?.url || "";
+
       result[`${field.key}PublicId`] =
         values?.[`${field.key}PublicId`] || value?.publicId || "";
-    } else {
-      result[field.key] = typeof value === "string" ? value : "";
+
+      continue;
     }
+
+    result[field.key] = typeof value === "string" ? value : "";
   }
+
   return result;
 }
-// ==========================================
-// READ LOCAL RECOVERY DRAFT
-// ==========================================
-function readDraft(section, config) {
+
+function normalizeSection(config, data) {
+  return {
+    content: normalizeFields(config.fields, data?.content),
+    cards:
+      config.cardFields && Array.isArray(data?.cards)
+        ? data.cards.map((card, index) => ({
+            id: typeof card?.id === "string" ? card.id : `saved-${index}`,
+            ...normalizeFields(config.cardFields, card),
+          }))
+        : [],
+  };
+}
+
+function readDraft(section) {
   try {
     const raw = localStorage.getItem(`kliniko-static-draft-${section}`);
-    if (!raw) {
-      return {
-        found: false,
-        draft: blankSection(config),
-        recoveryRevision: null,
-      };
-    }
-    const saved = JSON.parse(raw);
-    return {
-      found: true,
-      recoveryRevision: Number.isSafeInteger(saved?._expectedRevision)
-        ? saved._expectedRevision
-        : null,
-      draft: {
-        content: normalizeFields(config.fields, saved?.content),
-        cards:
-          config.cardFields && Array.isArray(saved?.cards)
-            ? saved.cards.slice(0, 4000).map((card, index) => ({
-                id: typeof card?.id === "string" ? card.id : `saved-${index}`,
-                ...normalizeFields(config.cardFields, card),
-              }))
-            : [],
-      },
-    };
+    return raw ? JSON.parse(raw) : null;
   } catch {
-    return {
-      found: false,
-      draft: blankSection(config),
-      recoveryRevision: null,
-    };
+    return null;
   }
 }
-// ==========================================
-// CLIENT-SIDE ENGLISH VALIDATION
-// ==========================================
+
+function clearDraft(section) {
+  try {
+    localStorage.removeItem(`kliniko-static-draft-${section}`);
+  } catch {
+    // Browser storage is optional.
+  }
+}
+
 function visibleText(html) {
   return String(html || "")
     .replace(/<[^>]*>/g, " ")
@@ -159,8 +167,10 @@ function visibleText(html) {
     .replace(/[\u200B-\u200D\uFEFF]/g, "")
     .trim();
 }
+
 function validLink(value) {
   const input = String(value || "").trim();
+
   if (
     input.startsWith("/") &&
     !input.startsWith("//") &&
@@ -168,9 +178,9 @@ function validLink(value) {
   ) {
     return true;
   }
-  if (/^#[a-zA-Z0-9\_-]+$/.test(input)) {
-    return true;
-  }
+
+  if (/^#[a-z\d_-]+$/i.test(input)) return true;
+
   try {
     const url = new URL(input);
     return ["http:", "https:"].includes(url.protocol) && Boolean(url.hostname);
@@ -178,20 +188,28 @@ function validLink(value) {
     return false;
   }
 }
+
 function fieldValidationError(field, value) {
+  if (field.type === "gallery") {
+    return field.required && !normalizeGallery(value).length
+      ? `${field.label} is required.`
+      : "";
+  }
+
   if (field.type === "rich") {
-    if (field.required && !visibleText(value?.en)) {
-      return `${field.label} is required in English.`;
-    }
-    return "";
+    return field.required && !visibleText(value?.en)
+      ? `${field.label} is required in English.`
+      : "";
   }
-  if (field.type === "image") {
-    return "";
-  }
+
+  if (field.type === "image") return "";
+
   const input = String(value ?? "").trim();
+
   if (!input) {
     return field.required ? `${field.label} is required.` : "";
   }
+
   if (
     ["link", "buttonLink", "appointmentLink", "videoLink"].includes(
       field.key,
@@ -200,6 +218,7 @@ function fieldValidationError(field, value) {
   ) {
     return `${field.label} must be a valid link.`;
   }
+
   if (
     field.type === "number" &&
     (!Number.isFinite(Number(input)) ||
@@ -207,94 +226,73 @@ function fieldValidationError(field, value) {
   ) {
     return `${field.label} must contain a valid number.`;
   }
+
   return "";
 }
+
 function validateDraft(draft, config) {
   const errors = {};
-  for (const field of config.fields) {
-    const error = fieldValidationError(field, draft.content?.[field.key]);
-    if (error) {
-      errors[`content.${field.key}`] = error;
-    }
+
+  for (const field of config.fields || []) {
+    const error = fieldValidationError(field, draft.content[field.key]);
+    if (error) errors[`content.${field.key}`] = error;
   }
-  for (const card of draft.cards || []) {
+
+  for (const card of draft.cards) {
     for (const field of config.cardFields || []) {
       const error = fieldValidationError(field, card[field.key]);
-      if (error) {
-        errors[`card.${card.id}.${field.key}`] = error;
-      }
+      if (error) errors[`card.${card.id}.${field.key}`] = error;
     }
   }
+
   return errors;
 }
-// ==========================================
-// CLOUDINARY IMAGE INPUT
-// ==========================================
-function ImageField({
-  label,
-  value,
-  uploading,
-  widgetReady,
-  onUpload,
-  onRemove,
-}) {
+
+const uploadButton =
+  "flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] " +
+  "px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 " +
+  "disabled:cursor-not-allowed disabled:opacity-50";
+
+function ImageField({ field, value, busy, widgetReady, onUpload, onRemove }) {
   return (
     <div className="min-w-0 space-y-2">
-      <label className="block text-sm font-semibold text-[var(--foreground)]">
-        {label}
-      </label>
+      <p className="text-sm font-semibold">{field.label}</p>
 
       {value ? (
         <div className="relative flex h-48 items-center justify-center overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] p-3">
           <img
             src={value}
-            alt={label}
+            alt={field.label}
             className="h-full w-full object-contain"
           />
 
           <button
             type="button"
             onClick={onRemove}
-            disabled={uploading}
-            className="absolute top-3 right-3 rounded-lg bg-red-600 p-2 text-white shadow hover:bg-red-700 disabled:opacity-50"
-            aria-label={`Remove ${label}`}
+            disabled={busy}
+            aria-label={`Remove ${field.label}`}
+            className="absolute top-3 right-3 rounded-lg bg-red-600 p-2 text-white hover:bg-red-700"
           >
             <Trash2 size={17} />
           </button>
         </div>
       ) : (
-        <div className="flex h-48 flex-col items-center justify-center rounded-xl border-2 border-dashed border-[var(--border)] bg-[var(--surface-soft)] text-center">
-          <span className="mb-3 rounded-xl bg-[var(--accent-soft)] p-4 text-[var(--accent)]">
-            <ImagePlus size={28} />
+        <div className="flex h-48 flex-col items-center justify-center rounded-xl border-2 border-dashed border-[var(--border)] bg-[var(--surface-soft)]">
+          <ImagePlus size={28} className="text-[var(--accent)]" />
+          <span className="mt-2 text-sm text-[var(--muted)]">
+            {field.label}
           </span>
-
-          <p className="text-sm font-semibold">No image selected</p>
-
-          <p className="mt-1 text-xs text-[var(--muted)]">
-            JPG, PNG, WEBP · Maximum 5 MB
-          </p>
         </div>
       )}
 
       <button
         type="button"
+        disabled={busy || !widgetReady}
         onClick={onUpload}
-        disabled={!widgetReady || uploading}
-        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+        className={uploadButton}
       >
-        {uploading ? (
-          <LoaderCircle size={17} className="animate-spin" />
-        ) : (
-          <Upload size={17} />
-        )}
-
-        {uploading
-          ? "Uploading..."
-          : !widgetReady
-            ? "Loading Cloudinary..."
-            : value
-              ? "Change Image"
-              : "Upload Image"}
+        <Upload size={16} />
+        {value ? "Change Image" : "Upload Image"}
       </button>
 
       {value && (
@@ -303,494 +301,390 @@ function ImageField({
     </div>
   );
 }
-// ==========================================
-// REUSABLE INPUT COMPONENT
-// ==========================================
-function EditorField({
+
+function GalleryField({
   field,
   value,
-  language,
-  direction,
-  languageName,
-  editorKey,
-  onChange,
-  onUpload,
-  onRemove,
-  uploading,
+  busy,
   widgetReady,
+  onUpload,
+  onChange,
   error,
 }) {
-  if (field.type === "image") {
-    return (
-      <ImageField
-        label={field.label}
-        value={value || ""}
-        uploading={uploading}
-        widgetReady={widgetReady}
-        onUpload={onUpload}
-        onRemove={onRemove}
-      />
-    );
-  }
+  const photos = normalizeGallery(value);
+
   return (
-    <div className="min-w-0 space-y-2">
-      <label className="block text-sm font-semibold text-[var(--foreground)]">
-        {field.label}
+    <section className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+      <h3 className="font-semibold">
+        {field.label} ({photos.length})
+      </h3>
 
-        {field.type === "rich" && (
-          <>
-            {field.required && language === "en" && (
-              <span className="ml-1 text-red-500">*</span>
-            )}
+      {photos.length > 0 && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+          {photos.map((photo, index) => (
+            <div
+              key={`${photo.url}-${index}`}
+              className="relative aspect-square overflow-hidden rounded-xl bg-[var(--surface-soft)]"
+            >
+              <img
+                src={photo.url}
+                alt={`Album photo ${index + 1}`}
+                loading="lazy"
+                className="h-full w-full object-cover"
+              />
 
-            <span className="ml-1 text-xs font-normal text-[var(--muted)]">
-              ({languageName})
-            </span>
-          </>
-        )}
-      </label>
-
-      {field.type === "rich" ? (
-        <div
-          className={`overflow-hidden rounded-xl border ${
-            error ? "border-red-500" : "border-[var(--border)]"
-          }`}
-        >
-          <RichTextEditor
-            key={`${editorKey}-${language}`}
-            value={value?.[language] || ""}
-            onChange={onChange}
-            isRtl={direction === "rtl"}
-            dir={direction}
-            minHeight={120}
-            placeholder={`Enter ${field.label.toLowerCase()}...`}
-          />
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  onChange(photos.filter((_, position) => position !== index))
+                }
+                aria-label={`Remove photo ${index + 1}`}
+                className="absolute top-2 right-2 rounded-lg bg-black/70 p-2 text-white hover:bg-red-700"
+              >
+                <Trash2 size={15} />
+              </button>
+            </div>
+          ))}
         </div>
-      ) : (
-        <input
-          type={field.type}
-          value={value || ""}
-          onChange={(event) => onChange(event.target.value)}
-          dir="ltr"
-          min={field.type === "number" ? 1 : undefined}
-          max={field.type === "number" ? 5 : undefined}
-          step={field.type === "number" ? 0.1 : undefined}
-          placeholder={field.label}
-          aria-invalid={Boolean(error)}
-          className={`w-full rounded-xl border bg-[var(--surface-soft)] px-4 py-3 text-sm text-[var(--foreground)] outline-none focus:border-[var(--accent)] ${
-            error ? "border-red-500" : "border-[var(--border)]"
-          }`}
-        />
       )}
+
+      <button
+        type="button"
+        disabled={busy || !widgetReady}
+        onClick={onUpload}
+        className={uploadButton}
+      >
+        <Upload size={16} />
+        Add photos
+      </button>
 
       {error && (
         <p role="alert" className="text-xs font-medium text-red-500">
           {error}
         </p>
       )}
-    </div>
+    </section>
   );
 }
-// ==========================================
-// MAIN DYNAMIC PAGE
-// ==========================================
+
 export default function KlinikoSectionAdminPage() {
   const params = useParams();
   const section = Array.isArray(params?.section)
     ? params.section[0]
     : params?.section;
-  const config = Object.hasOwn(SECTIONS, section) ? SECTIONS[section] : null;
-  if (!config) {
+
+  if (!section || !Object.hasOwn(SECTIONS, section)) {
     return (
       <div className="p-6 text-[var(--foreground)]">
         Invalid Kliniko section.
       </div>
     );
   }
-  return <KlinikoEditor key={section} section={section} config={config} />;
+
+  return (
+    <KlinikoEditor key={section} section={section} config={SECTIONS[section]} />
+  );
 }
-// ==========================================
-// REUSABLE SECTION EDITOR
-// ==========================================
+
 function KlinikoEditor({ section, config }) {
-  // Shared CMS language is selected in the floating orb.
-  // Text is translated; images, links, dates and ratings stay common.
   const { language, direction, languages } = useKlinikoLanguage();
+
   const languageName =
-    languages.find((item) => item.code === language)?.nativeName || language;
-  const [validationErrors, setValidationErrors] = useState({});
-  const [draft, setDraft] = useState(() => blankSection(config));
-  const [loaded, setLoaded] = useState(false);
-  const [saving, setSaving] = useState(false);
+    languages?.find((item) => item.code === language)?.nativeName || language;
+
+  const endpoint = `/api/kliniko/${encodeURIComponent(section)}`;
+
+  const [draft, setDraft] = useState(() => normalizeSection(config, null));
   const [revision, setRevision] = useState(null);
+  const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [hasSaved, setHasSaved] = useState(false);
   const [widgetReady, setWidgetReady] = useState(false);
-  const [isDark, setIsDark] = useState(false);
   const [uploadingKey, setUploadingKey] = useState("");
   const [expandedId, setExpandedId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [confirmReload, setConfirmReload] = useState(false);
+  const [validationErrors, setValidationErrors] = useState({});
+  const [loadVersion, setLoadVersion] = useState(0);
+
+  const draftRef = useRef(draft);
   const widgetRef = useRef(null);
   const uploadLock = useRef(false);
-  const draftRef = useRef(draft);
-  const editGenerationRef = useRef(0);
-  // ========================================
-  // KEEP DRAFT REFERENCE UPDATED
-  // ========================================
+  const saveLock = useRef(false);
+  const editGeneration = useRef(0);
+  const discardLocal = useRef(false);
+  const mounted = useRef(false);
+
+  const busy = saving || Boolean(uploadingKey);
+
   useEffect(() => {
-    draftRef.current = draft;
-  }, [draft]);
-  // ========================================
-  // LOAD SECTION FROM MONGODB
-  // ========================================
-  async function loadFromDatabase(
-    cancelled = () => false,
-    discardLocal = false,
-  ) {
-    try {
+    mounted.current = true;
+
+    return () => {
+      mounted.current = false;
+      const widget = widgetRef.current;
+      widgetRef.current = null;
+      widget?.close?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadSection() {
       setLoaded(false);
       setLoadError("");
-      const response = await fetch(
-        `/api/kliniko/${encodeURIComponent(section)}`,
-        {
+
+      try {
+        const response = await fetch(endpoint, {
           credentials: "same-origin",
           cache: "no-store",
-        },
-      );
-      const result = await response.json().catch(() => null);
-      if (!response.ok || !result?.success) {
-        throw new Error(result?.message || "Section API is unavailable.");
-      }
-      if (cancelled()) return;
-      // Existing local drafts can be imported
-      // only when MongoDB has no record.
-      // New backups must match the DB revision.
-      const local = discardLocal ? null : readDraft(section, config);
-      const recoverLocal =
-        Boolean(local?.found) &&
-        (!result.exists || local.recoveryRevision === result.revision);
-      const nextDraft = recoverLocal
-        ? local.draft
-        : {
-            content: normalizeFields(config.fields, result.data?.content),
-            cards:
-              config.cardFields && Array.isArray(result.data?.cards)
-                ? result.data.cards.map((card, index) => ({
-                    id:
-                      typeof card.id === "string" ? card.id : `saved-${index}`,
-                    ...normalizeFields(config.cardFields, card),
-                  }))
-                : [],
-          };
-      if (discardLocal) {
-        try {
-          localStorage.removeItem(`kliniko-static-draft-${section}`);
-        } catch {
-          // Local storage cleanup is optional.
+          signal: controller.signal,
+        });
+
+        const result = await response.json().catch(() => null);
+
+        if (!response.ok || !result?.success) {
+          throw new Error(result?.message || "Section API is unavailable.");
         }
-      }
-      draftRef.current = nextDraft;
-      editGenerationRef.current = 0;
-      setDraft(nextDraft);
-      setRevision(result.revision ?? 0);
-      setHasSaved(Boolean(result.exists));
-      setDirty(recoverLocal);
-      setValidationErrors({});
-      setConfirmReload(false);
-      setExpandedId(null);
-      setDeletingId(null);
-      if (recoverLocal) {
-        toast.info(
-          result.exists
-            ? "Recovered unsaved edits for this revision."
-            : "Local draft loaded. Save to move it into MongoDB.",
+
+        if (controller.signal.aborted) return;
+
+        const local = discardLocal.current ? null : readDraft(section);
+
+        const recoverLocal = Boolean(
+          local &&
+          (!result.exists || local._expectedRevision === result.revision),
         );
-      } else if (local?.found && result.exists) {
-        toast.warning(
-          "An old browser draft was skipped because it does not match this MongoDB revision.",
+
+        const next = normalizeSection(
+          config,
+          recoverLocal ? local : result.data,
         );
-      }
-    } catch (error) {
-      if (cancelled()) return;
-      setLoadError(error.message || "Could not load section.");
-      toast.error(error.message || "Could not load section.");
-    } finally {
-      if (!cancelled()) {
-        setLoaded(true);
+
+        if (discardLocal.current) clearDraft(section);
+        discardLocal.current = false;
+
+        draftRef.current = next;
+        editGeneration.current = 0;
+
+        setDraft(next);
+        setRevision(result.revision ?? 0);
+        setHasSaved(Boolean(result.exists));
+        setDirty(recoverLocal);
+        setValidationErrors({});
+        setExpandedId(null);
+        setDeletingId(null);
+        setConfirmReload(false);
+
+        if (recoverLocal) {
+          toast.info("Recovered unsaved edits for this section.");
+        } else if (local && result.exists) {
+          toast.warning("An older browser draft was skipped.");
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setLoadError(error.message || "Could not load section.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoaded(true);
       }
     }
-  }
-  // ========================================
-  // INITIAL LOAD
-  // ========================================
+
+    loadSection();
+    return () => controller.abort();
+  }, [config, endpoint, section, loadVersion]);
+
   useEffect(() => {
-    let cancelled = false;
-    void loadFromDatabase(() => cancelled);
-    return () => {
-      cancelled = true;
-    };
-  }, [section, config]);
-  // ========================================
-  // LOCAL RECOVERY BACKUP
-  // ========================================
-  useEffect(() => {
-    if (!loaded || !dirty || revision === null) {
-      return;
-    }
+    if (!loaded || !dirty || revision === null) return;
+
     try {
       localStorage.setItem(
         `kliniko-static-draft-${section}`,
-        JSON.stringify({
-          ...draft,
-          _expectedRevision: revision,
-        }),
+        JSON.stringify({ ...draft, _expectedRevision: revision }),
       );
     } catch {
-      // MongoDB saving can still work.
+      // MongoDB saving still works when browser storage is unavailable.
     }
   }, [draft, dirty, loaded, revision, section]);
-  // ========================================
-  // DARK / LIGHT THEME DETECTION
-  // ========================================
-  useEffect(() => {
-    const updateTheme = () => {
-      setIsDark(document.documentElement.classList.contains("dark"));
-    };
-    updateTheme();
-    const observer = new MutationObserver(updateTheme);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class"],
-    });
-    return () => observer.disconnect();
-  }, []);
-  // ========================================
-  // CLOSE CLOUDINARY ON UNMOUNT
-  // ========================================
-  useEffect(() => {
-    return () => {
-      try {
-        widgetRef.current?.close();
-      } catch {
-        // Already closed.
-      }
-    };
-  }, []);
-  // ========================================
-  // WARN ABOUT UNSAVED CHANGES
-  // ========================================
+
   useEffect(() => {
     if (!dirty) return;
-    const beforeUnload = (event) => {
+
+    function beforeUnload(event) {
       event.preventDefault();
       event.returnValue = "";
-    };
+    }
+
     window.addEventListener("beforeunload", beforeUnload);
     return () => window.removeEventListener("beforeunload", beforeUnload);
   }, [dirty]);
-  // ========================================
-  // UPDATE SECTION FIELD
-  // ========================================
-  function changeContent(field, value) {
-    editGenerationRef.current += 1;
-    setDraft((old) => ({
-      ...old,
-      content: {
-        ...old.content,
-        [field.key]:
-          field.type === "rich"
-            ? {
-                ...old.content[field.key],
-                [language]: value,
-              }
-            : value,
-      },
-    }));
+
+  function updateDraft(next) {
+    // Consecutive Cloudinary callbacks must see the previous photo immediately.
+    draftRef.current = next;
+    editGeneration.current += 1;
+    setDraft(next);
     setDirty(true);
-    setValidationErrors((old) => ({
-      ...old,
-      [`content.${field.key}`]: undefined,
-    }));
   }
-  // ========================================
-  // UPDATE CARD FIELD
-  // ========================================
-  function changeCard(id, field, value) {
-    editGenerationRef.current += 1;
-    setDraft((old) => ({
-      ...old,
-      cards: old.cards.map((card) =>
-        card.id !== id
-          ? card
-          : {
-              ...card,
-              [field.key]:
-                field.type === "rich"
-                  ? {
-                      ...card[field.key],
-                      [language]: value,
-                    }
-                  : value,
-            },
+
+  function updateRecord(cardId, changes) {
+    const previous = draftRef.current;
+
+    if (!cardId) {
+      updateDraft({
+        ...previous,
+        content: { ...previous.content, ...changes },
+      });
+      return;
+    }
+
+    updateDraft({
+      ...previous,
+      cards: previous.cards.map((card) =>
+        card.id === cardId ? { ...card, ...changes } : card,
       ),
-    }));
-    setDirty(true);
-    setValidationErrors((old) => ({
-      ...old,
-      [`card.${id}.${field.key}`]: undefined,
-    }));
+    });
   }
-  // ========================================
-  // CHANGE IMAGE REFERENCE
-  // ========================================
-  function changeImage(target, url, publicId) {
-    editGenerationRef.current += 1;
-    const publicIdKey = `${target.fieldKey}PublicId`;
-    setDraft((old) =>
-      target.cardId
-        ? {
-            ...old,
-            cards: old.cards.map((card) =>
-              card.id !== target.cardId
-                ? card
-                : {
-                    ...card,
-                    [target.fieldKey]: url,
-                    [publicIdKey]: publicId,
-                  },
-            ),
-          }
-        : {
-            ...old,
-            content: {
-              ...old.content,
-              [target.fieldKey]: url,
-              [publicIdKey]: publicId,
-            },
-          },
-    );
-    setDirty(true);
+
+  function getRecord(cardId) {
+    return cardId
+      ? draftRef.current.cards.find((card) => card.id === cardId)
+      : draftRef.current.content;
   }
-  // ========================================
-  // ADD CARD
-  // ========================================
+
+  function errorKey(fieldKey, cardId) {
+    return cardId ? `card.${cardId}.${fieldKey}` : `content.${fieldKey}`;
+  }
+
+  function clearFieldError(fieldKey, cardId) {
+    const key = errorKey(fieldKey, cardId);
+    setValidationErrors((previous) => ({ ...previous, [key]: undefined }));
+  }
+
+  function changeField(field, cardId, value) {
+    const record = getRecord(cardId);
+    if (!record) return;
+
+    let nextValue = value;
+
+    if (field.type === "rich") {
+      nextValue = { ...record[field.key], [language]: value };
+    } else if (field.type === "gallery") {
+      nextValue = normalizeGallery(value);
+    }
+
+    updateRecord(cardId, { [field.key]: nextValue });
+    clearFieldError(field.key, cardId);
+  }
+
   function addCard() {
-    if (draft.cards.length >= 50) {
+    const previous = draftRef.current;
+
+    if (previous.cards.length >= 50) {
       toast.error("Maximum 50 cards per section.");
       return;
     }
-    editGenerationRef.current += 1;
+
     const id = crypto.randomUUID();
-    setDraft((old) => ({
-      ...old,
-      cards: [
-        ...old.cards,
-        {
-          id,
-          ...blankFields(config.cardFields),
-        },
-      ],
-    }));
+
+    updateDraft({
+      ...previous,
+      cards: [...previous.cards, { id, ...normalizeFields(config.cardFields) }],
+    });
+
     setExpandedId(id);
-    setDirty(true);
   }
-  // ========================================
-  // REMOVE CARD
-  // ========================================
+
   function removeCard(id) {
-    editGenerationRef.current += 1;
-    setDraft((old) => ({
-      ...old,
-      cards: old.cards.filter((card) => card.id !== id),
-    }));
+    const previous = draftRef.current;
+
+    updateDraft({
+      ...previous,
+      cards: previous.cards.filter((card) => card.id !== id),
+    });
+
     setExpandedId(null);
     setDeletingId(null);
-    setDirty(true);
+
     setValidationErrors((old) =>
       Object.fromEntries(
         Object.entries(old).filter(([key]) => !key.startsWith(`card.${id}.`)),
       ),
     );
   }
-  // ========================================
-  // CLOUDINARY UPLOAD SUCCESS
-  // ========================================
-  function replaceUploadedImage(target, uploaded) {
-    const previous = draftRef.current;
-    const field = target.fieldKey;
-    const publicIdField = `${field}PublicId`;
-    const current = target.cardId
-      ? previous.cards.find((card) => card.id === target.cardId)
-      : previous.content;
-    if (!current) {
+
+  function replaceUploadedImage(field, cardId, uploaded) {
+    const record = getRecord(cardId);
+
+    if (!record) {
       toast.error("This card no longer exists.");
       return;
     }
-    const changes = {
-      [field]: uploaded.secure_url,
-      [publicIdField]: uploaded.public_id,
-    };
-    const updated = target.cardId
-      ? {
-          ...previous,
-          cards: previous.cards.map((card) =>
-            card.id === target.cardId
-              ? {
-                  ...card,
-                  ...changes,
-                }
-              : card,
-          ),
-        }
-      : {
-          ...previous,
-          content: {
-            ...previous.content,
-            ...changes,
-          },
-        };
-    draftRef.current = updated;
-    editGenerationRef.current += 1;
-    setDraft(updated);
-    setDirty(true);
-    // Do not delete old Cloudinary assets
-    // before MongoDB confirms this change.
-    toast.success("Image uploaded. Click Save Section to store it in MongoDB.");
-  }
-  // ========================================
-  // OPEN CLOUDINARY WIDGET
-  // ========================================
-  function openCloudinary(target) {
-    if (uploadLock.current || saving) {
-      return;
+
+    if (field.type === "gallery") {
+      const photos = normalizeGallery(record[field.key]);
+
+      if (photos.some((photo) => photo.url === uploaded.secure_url)) return;
+
+      updateRecord(cardId, {
+        [field.key]: [
+          ...photos,
+          { url: uploaded.secure_url, publicId: uploaded.public_id },
+        ],
+      });
+    } else {
+      updateRecord(cardId, {
+        [field.key]: uploaded.secure_url,
+        [`${field.key}PublicId`]: uploaded.public_id,
+      });
     }
+
+    clearFieldError(field.key, cardId);
+  }
+
+  function openCloudinary(field, cardId) {
+    if (uploadLock.current || saveLock.current) return;
+
     if (!widgetReady || !window.cloudinary?.createUploadWidget) {
       toast.error("Cloudinary is still loading.");
       return;
     }
+
     const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
     const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
+
     if (!cloudName || !uploadPreset) {
       toast.error("Cloudinary environment variables are missing.");
       return;
     }
+
+    const gallery = field.type === "gallery";
+    const isDark = document.documentElement.classList.contains("dark");
+
     uploadLock.current = true;
-    const key = `${target.cardId || "section"}-${target.fieldKey}`;
-    setUploadingKey(key);
-    const finish = () => {
+    setUploadingKey(`${cardId || "section"}-${field.key}`);
+
+    let widget;
+
+    function finish() {
+      if (widgetRef.current !== widget) return;
+
+      widgetRef.current = null;
       uploadLock.current = false;
       setUploadingKey("");
-    };
+    }
+
     try {
-      widgetRef.current?.close();
-      widgetRef.current = window.cloudinary.createUploadWidget(
+      widget = window.cloudinary.createUploadWidget(
         {
           cloudName,
           uploadPreset,
           folder: "kliniko/images",
-          multiple: false,
+          multiple: gallery,
           maxFileSize: 5 * 1024 * 1024,
           clientAllowedFormats: ["jpg", "jpeg", "png", "webp"],
           sources: ["local", "url", "camera"],
@@ -799,202 +693,286 @@ function KlinikoEditor({ section, config }) {
           styles: cloudinaryStyles(isDark),
         },
         (error, result) => {
+          if (!mounted.current || widgetRef.current !== widget) return;
+
           if (error) {
-            console.error("Cloudinary error:", error);
-            toast.error("Image upload failed.");
-            finish();
+            toast.error(
+              "Image upload failed. Retry the upload or close the widget.",
+            );
             return;
           }
+
           if (result?.event === "success") {
             const info = result.info;
+
             if (!info?.secure_url || !info?.public_id) {
               toast.error("Cloudinary returned invalid image data.");
-            } else {
-              replaceUploadedImage(target, info);
+              return;
             }
-            finish();
+
+            replaceUploadedImage(field, cardId, info);
+
+            if (!gallery) {
+              toast.success("Image uploaded. Click Save Section to save it.");
+            }
+
             return;
           }
+
           if (result?.event === "close" || result?.event === "abort") {
             finish();
+            widget?.destroy?.();
           }
         },
       );
-      widgetRef.current.open();
-    } catch (error) {
-      console.error("Cloudinary widget error:", error);
+
+      widgetRef.current = widget;
+      widget.open();
+    } catch {
+      widgetRef.current = null;
+      uploadLock.current = false;
+      setUploadingKey("");
+      widget?.destroy?.();
       toast.error("Could not open Cloudinary.");
-      finish();
     }
   }
-  // ========================================
-  // SAVE SECTION TO MONGODB
-  // ========================================
+
+  function showErrors(errors, snapshot) {
+    setValidationErrors(errors);
+
+    const firstCard = snapshot.cards.find((card) =>
+      Object.keys(errors).some((key) => key.startsWith(`card.${card.id}.`)),
+    );
+
+    if (firstCard) setExpandedId(firstCard.id);
+  }
+
   async function saveDraft(event) {
     event?.preventDefault?.();
-    if (saving || uploadLock.current) {
+
+    if (saveLock.current || uploadLock.current) return;
+
+    if (!loaded || loadError || revision === null) {
+      toast.error("Reload this section before saving.");
       return;
     }
-    if (loadError || revision === null) {
-      toast.error(
-        "Reload this section before saving. Database revision is unknown.",
-      );
-      return;
-    }
-    const snapshot = draftRef.current;
-    const generation = editGenerationRef.current;
-    // Validate English before API request.
+
+    // Normalize old drafts as well as newly uploaded gallery photos.
+    const snapshot = normalizeSection(config, draftRef.current);
+    const generation = editGeneration.current;
     const errors = validateDraft(snapshot, config);
-    setValidationErrors(errors);
-    const keys = Object.keys(errors);
-    if (keys.length > 0) {
-      const firstCard = snapshot.cards.find((card) =>
-        keys.some((key) => key.startsWith(`card.${card.id}.`)),
-      );
-      if (firstCard) {
-        setExpandedId(firstCard.id);
-      }
-      toast.error(`Please fix ${keys.length} field(s) before saving.`);
+
+    showErrors(errors, snapshot);
+
+    if (Object.keys(errors).length > 0) {
+      toast.error(Object.values(errors)[0]);
       return;
     }
+
+    saveLock.current = true;
     setSaving(true);
+
     try {
-      // ONE API FOR ALL 11 SECTIONS
-      const response = await fetch(
-        `/api/kliniko/${encodeURIComponent(section)}`,
-        {
-          method: "POST",
-          credentials: "same-origin",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            expectedRevision: revision,
-            content: snapshot.content,
-            cards: snapshot.cards,
-          }),
-        },
-      );
+      const response = await fetch(endpoint, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          expectedRevision: revision,
+          content: snapshot.content,
+          cards: snapshot.cards,
+        }),
+      });
+
       const result = await response.json().catch(() => null);
+      if (!mounted.current) return;
+
       if (!response.ok || !result?.success) {
-        // Display validation errors
-        // returned by the server.
-        if (result?.errors) {
-          const mapped = {};
-          for (const [key, message] of Object.entries(result.errors)) {
-            const match = key.match(/^cards\.(\d+)\.(.+)$/);
-            mapped[
-              match && snapshot.cards[Number(match[1])]
-                ? `card.${snapshot.cards[Number(match[1])].id}.${match[2]}`
-                : key
-            ] = message;
-          }
-          setValidationErrors(mapped);
-          const firstCard = snapshot.cards.find((card) =>
-            Object.keys(mapped).some((key) =>
-              key.startsWith(`card.${card.id}.`),
-            ),
-          );
-          if (firstCard) {
-            setExpandedId(firstCard.id);
-          }
+        const entries = Object.entries(result?.errors || {});
+        const mapped = {};
+
+        for (const [path, message] of entries) {
+          const match = path.match(/^cards\.(\d+)\.(.+)$/);
+          const card = match ? snapshot.cards[Number(match[1])] : null;
+
+          mapped[card ? `card.${card.id}.${match[2]}` : path] = message;
         }
+
+        showErrors(mapped, snapshot);
+
         if (response.status === 409) {
           throw new Error(
             result?.message ||
               "Another admin updated this section. Reload before saving.",
           );
         }
+
+        if (entries.length) {
+          const [path, message] = entries[0];
+          throw new Error(`${path}: ${message}`);
+        }
+
         throw new Error(
           result?.message || `Save failed (HTTP ${response.status}).`,
         );
       }
-      // Update revision after successful save.
+
       setRevision(result.revision);
       setHasSaved(true);
-      // If the admin edited something else
-      // during the API request, preserve it.
-      const unchanged = editGenerationRef.current === generation;
-      if (unchanged) {
-        const saved = {
-          content: normalizeFields(config.fields, result.data?.content),
-          cards: (result.data?.cards || []).map((card) => ({
-            id: card.id,
-            ...normalizeFields(config.cardFields || [], card),
-          })),
-        };
+
+      if (generation === editGeneration.current) {
+        const saved = normalizeSection(config, result.data || snapshot);
         draftRef.current = saved;
         setDraft(saved);
         setDirty(false);
-        try {
-          localStorage.removeItem(`kliniko-static-draft-${section}`);
-        } catch {
-          // Optional cleanup.
-        }
+        clearDraft(section);
+        toast.success("Section saved.");
       } else {
         setDirty(true);
+        toast.success(
+          "Section saved. Your newer edits are still in the draft.",
+        );
       }
-      toast.success(
-        unchanged
-          ? `${config.name} saved to MongoDB.`
-          : "Previous edits saved. Newer edits still need saving.",
-      );
     } catch (error) {
-      toast.error(error.message || "Unable to save section.");
+      if (mounted.current) toast.error(error.message || "Save failed.");
     } finally {
-      setSaving(false);
+      saveLock.current = false;
+      if (mounted.current) setSaving(false);
     }
   }
-  // ========================================
-  // RELOAD FROM MONGODB
-  // ========================================
+
+  function restoreDraft() {
+    if (saveLock.current || uploadLock.current) return;
+
+    discardLocal.current = true;
+    setConfirmReload(false);
+    setLoadVersion((value) => value + 1);
+  }
+
   function reloadDraft() {
-    if (saving || uploadLock.current) {
-      return;
-    }
+    if (saveLock.current || uploadLock.current) return;
+
     if (dirty) {
       setConfirmReload(true);
       return;
     }
-    void restoreDraft();
+
+    restoreDraft();
   }
-  async function restoreDraft() {
-    if (saving || uploadLock.current) {
-      return;
+
+  function renderField(field, record, cardId = null) {
+    const value = record[field.key];
+    const key = errorKey(field.key, cardId);
+    const error = validationErrors[key];
+    const editorKey = `${section}-${cardId || "content"}-${field.key}`;
+
+    if (field.type === "gallery") {
+      return (
+        <GalleryField
+          field={field}
+          value={value}
+          error={error}
+          busy={busy}
+          widgetReady={widgetReady}
+          onUpload={() => openCloudinary(field, cardId)}
+          onChange={(photos) => changeField(field, cardId, photos)}
+        />
+      );
     }
-    await loadFromDatabase(() => false, true);
-  }
-  // ========================================
-  // RENDER ANY CONFIGURED FIELD
-  // ========================================
-  function renderField(field, value, onChange, editorKey, target) {
-    const errorKey = target.cardId
-      ? `card.${target.cardId}.${field.key}`
-      : `content.${field.key}`;
+
+    if (field.type === "image") {
+      return (
+        <>
+          <ImageField
+            field={field}
+            value={value}
+            busy={busy}
+            widgetReady={widgetReady}
+            onUpload={() => openCloudinary(field, cardId)}
+            onRemove={() => {
+              updateRecord(cardId, {
+                [field.key]: "",
+                [`${field.key}PublicId`]: "",
+              });
+
+              clearFieldError(field.key, cardId);
+            }}
+          />
+
+          {error && (
+            <p role="alert" className="text-xs text-red-500">
+              {error}
+            </p>
+          )}
+        </>
+      );
+    }
+
     return (
-      <EditorField
-        field={field}
-        value={value}
-        language={language}
-        direction={direction}
-        languageName={languageName}
-        editorKey={editorKey}
-        onChange={onChange}
-        error={language === "en" ? validationErrors[errorKey] : ""}
-        widgetReady={widgetReady}
-        uploading={Boolean(uploadingKey) || saving}
-        onUpload={() => openCloudinary(target)}
-        onRemove={() => changeImage(target, "", "")}
-      />
+      <div className="min-w-0 space-y-2">
+        <label
+          htmlFor={editorKey}
+          className="block text-sm font-semibold text-[var(--foreground)]"
+        >
+          {field.label}
+
+          {field.type === "rich" && (
+            <>
+              {field.required && language === "en" && (
+                <span className="ml-1 text-red-500">*</span>
+              )}
+              <span className="ml-1 text-xs font-normal text-[var(--muted)]">
+                ({languageName})
+              </span>
+            </>
+          )}
+        </label>
+
+        {field.type === "rich" ? (
+          <div
+            className={`overflow-hidden rounded-xl border ${
+              error ? "border-red-500" : "border-[var(--border)]"
+            }`}
+          >
+            <RichTextEditor
+              key={`${editorKey}-${language}`}
+              value={value?.[language] || ""}
+              onChange={(html) => changeField(field, cardId, html)}
+              isRtl={direction === "rtl"}
+              dir={direction}
+              minHeight={120}
+              placeholder={`Enter ${field.label.toLowerCase()}...`}
+            />
+          </div>
+        ) : (
+          <input
+            id={editorKey}
+            type={field.type}
+            value={value || ""}
+            dir="ltr"
+            min={field.type === "number" ? 1 : undefined}
+            max={field.type === "number" ? 5 : undefined}
+            step={field.type === "number" ? 0.1 : undefined}
+            placeholder={field.label}
+            onChange={(event) => changeField(field, cardId, event.target.value)}
+            aria-invalid={Boolean(error)}
+            className={`w-full rounded-xl border bg-[var(--surface-soft)] px-4 py-3 text-sm text-[var(--foreground)] outline-none focus:border-[var(--accent)] ${
+              error ? "border-red-500" : "border-[var(--border)]"
+            }`}
+          />
+        )}
+
+        {error && (
+          <p role="alert" className="text-xs font-medium text-red-500">
+            {error}
+          </p>
+        )}
+      </div>
     );
   }
-  // ========================================
-  // PAGE DESIGN
-  // ========================================
+
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-36 text-[var(--foreground)]">
-      {/* CLOUDINARY SCRIPT */}
-
       <Script
         src="https://upload-widget.cloudinary.com/latest/global/all.js"
         strategy="afterInteractive"
@@ -1004,22 +982,16 @@ function KlinikoEditor({ section, config }) {
         onError={() => toast.error("Cloudinary script could not be loaded.")}
       />
 
-      {/* LANGUAGE SELECTOR */}
-
       <KlinikoLanguageBall />
-
-      {/* PAGE HEADER */}
 
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-xs font-bold tracking-[0.15em] text-[var(--accent)] uppercase">
             Kliniko · Homepage Management
           </p>
-
           <h1 className="mt-2 text-2xl font-extrabold sm:text-3xl">
             {config.name}
           </h1>
-
           <p className="mt-2 text-sm text-[var(--muted)]">
             Manage English content and Cloudinary images.
           </p>
@@ -1027,7 +999,6 @@ function KlinikoEditor({ section, config }) {
 
         <div className="flex items-center gap-2 rounded-full bg-[var(--accent-soft)] px-4 py-2 text-xs font-bold text-[var(--accent)]">
           {dirty ? <AlertCircle size={16} /> : <CheckCircle2 size={16} />}
-
           {dirty
             ? "Unsaved changes"
             : hasSaved
@@ -1036,14 +1007,10 @@ function KlinikoEditor({ section, config }) {
         </div>
       </header>
 
-      {/* DESCRIPTION */}
-
       <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 text-sm leading-6 text-[var(--muted)]">
         Content is saved to MongoDB. English text is required. Other languages
         are optional. Images and links are shared across all languages.
       </div>
-
-      {/* DATABASE LOAD ERROR */}
 
       {loadError && (
         <div
@@ -1051,10 +1018,9 @@ function KlinikoEditor({ section, config }) {
           className="rounded-xl border border-red-400 bg-red-500/10 p-4 text-sm text-red-600"
         >
           {loadError}
-
           <button
             type="button"
-            onClick={() => void loadFromDatabase()}
+            onClick={() => setLoadVersion((value) => value + 1)}
             className="ml-2 underline"
           >
             Try again
@@ -1062,12 +1028,9 @@ function KlinikoEditor({ section, config }) {
         </div>
       )}
 
-      {/* RELOAD CONFIRMATION */}
-
       {confirmReload && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
           <span>Discard unsaved changes and reload from MongoDB?</span>
-
           <div className="flex gap-2">
             <button
               type="button"
@@ -1076,7 +1039,6 @@ function KlinikoEditor({ section, config }) {
             >
               Cancel
             </button>
-
             <button
               type="button"
               onClick={restoreDraft}
@@ -1088,193 +1050,166 @@ function KlinikoEditor({ section, config }) {
         </div>
       )}
 
-      {/* LOADING */}
-
       {!loaded ? (
         <div className="rounded-xl border border-[var(--border)] p-6 text-sm text-[var(--muted)]">
           Loading section from MongoDB...
         </div>
       ) : (
-        <>
-          {/* SECTION CONTENT */}
-
-          <section className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
-            <div className="border-b border-[var(--border)] p-5 sm:p-7">
-              <h2 className="text-lg font-bold">Section Content</h2>
-
-              <p className="mt-1 text-xs text-[var(--muted)]">
-                Editing {languageName}.
-                <span className="ml-1 text-red-500">*</span> English fields are
-                required.
-              </p>
-            </div>
-
-            <div className="grid gap-6 p-5 sm:grid-cols-2 sm:p-7">
-              {config.fields.map((field) => (
-                <div
-                  key={field.key}
-                  className={
-                    ["badge", "title", "description"].includes(field.key)
-                      ? "sm:col-span-2"
-                      : ""
-                  }
-                >
-                  {renderField(
-                    field,
-                    draft.content[field.key],
-                    (value) => changeContent(field, value),
-                    `${section}-${field.key}`,
-                    {
-                      fieldKey: field.key,
-                    },
-                  )}
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* REPEATABLE CARDS */}
-
-          {config.cardFields && (
+        !loadError && (
+          <>
             <section className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] p-5 sm:p-7">
-                <div>
-                  <h2 className="text-lg font-bold">
-                    {config.cardName} Cards ({draft.cards.length})
-                  </h2>
+              <div className="border-b border-[var(--border)] p-5 sm:p-7">
+                <h2 className="text-lg font-bold">Section Content</h2>
 
-                  <p className="mt-1 text-xs text-[var(--muted)]">
-                    Manage repeatable items for this section.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={addCard}
-                  className="flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90"
-                >
-                  <Plus size={17} />
-                  Add {config.cardName}
-                </button>
+                <p className="mt-1 text-xs text-[var(--muted)]">
+                  Editing {languageName}.
+                  <span className="ml-1 text-red-500">*</span> English fields
+                  are required.
+                </p>
               </div>
 
-              <div className="space-y-3 p-5 sm:p-7">
-                {draft.cards.length === 0 && (
-                  <p className="rounded-xl border border-dashed border-[var(--border)] p-5 text-sm text-[var(--muted)]">
-                    No cards added yet.
-                  </p>
-                )}
-
-                {draft.cards.map((card, index) => (
+              <div className="grid gap-6 p-5 sm:grid-cols-2 sm:p-7">
+                {config.fields.map((field) => (
                   <div
-                    key={card.id}
-                    className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-soft)]"
+                    key={field.key}
+                    className={
+                      ["badge", "title", "description"].includes(field.key)
+                        ? "sm:col-span-2"
+                        : ""
+                    }
                   >
-                    {/* CARD HEADER */}
-
-                    <div className="flex items-center gap-3 p-4">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpandedId(expandedId === card.id ? null : card.id)
-                        }
-                        aria-expanded={expandedId === card.id}
-                        className="flex flex-1 items-center justify-between text-left text-sm font-semibold"
-                      >
-                        {config.cardName} {index + 1}
-                        <ChevronDown
-                          size={18}
-                          className={`transition-transform ${
-                            expandedId === card.id ? "rotate-180" : ""
-                          }`}
-                        />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setDeletingId(card.id)}
-                        className="rounded-lg p-2 text-red-500 hover:bg-red-500/10"
-                        aria-label={`Remove ${config.cardName} ${index + 1}`}
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    </div>
-
-                    {/* DELETE CONFIRMATION */}
-
-                    {deletingId === card.id && (
-                      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-red-300 bg-red-500/5 p-4 text-sm">
-                        <span>Remove this {config.cardName}?</span>
-
-                        <div className="flex gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setDeletingId(null)}
-                            className="rounded-lg border border-[var(--border)] px-3 py-2"
-                          >
-                            Cancel
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => removeCard(card.id)}
-                            className="rounded-lg bg-red-600 px-3 py-2 font-bold text-white"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* CARD EDITOR */}
-
-                    {expandedId === card.id && (
-                      <div className="grid gap-5 border-t border-[var(--border)] p-4 sm:grid-cols-2">
-                        {config.cardFields.map((field) => (
-                          <div
-                            key={field.key}
-                            className={
-                              [
-                                "description",
-                                "review",
-                                "bio",
-                                "excerpt",
-                              ].includes(field.key)
-                                ? "sm:col-span-2"
-                                : ""
-                            }
-                          >
-                            {renderField(
-                              field,
-                              card[field.key],
-                              (value) => changeCard(card.id, field, value),
-                              `${section}-${card.id}-${field.key}`,
-                              {
-                                cardId: card.id,
-                                fieldKey: field.key,
-                              },
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                    {renderField(field, draft.content)}
                   </div>
                 ))}
               </div>
             </section>
-          )}
 
-          {/* STICKY SAVE BUTTON */}
+            {config.cardFields && (
+              <section className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] p-5 sm:p-7">
+                  <div>
+                    <h2 className="text-lg font-bold">
+                      {config.cardName} Cards ({draft.cards.length})
+                    </h2>
+                    <p className="mt-1 text-xs text-[var(--muted)]">
+                      Manage repeatable items for this section.
+                    </p>
+                  </div>
 
-          <AdminStickyFooter
-            onReload={reloadDraft}
-            onSave={saveDraft}
-            saving={saving}
-            busy={saving || Boolean(uploadingKey) || Boolean(loadError)}
-            saveLabel="Save Section"
-            savingLabel="Saving..."
-          />
-        </>
+                  <button
+                    type="button"
+                    onClick={addCard}
+                    disabled={busy}
+                    className="flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                  >
+                    <Plus size={17} />
+                    Add {config.cardName}
+                  </button>
+                </div>
+
+                <div className="space-y-3 p-5 sm:p-7">
+                  {draft.cards.length === 0 && (
+                    <p className="rounded-xl border border-dashed border-[var(--border)] p-5 text-sm text-[var(--muted)]">
+                      No cards added yet.
+                    </p>
+                  )}
+
+                  {draft.cards.map((card, index) => (
+                    <div
+                      key={card.id}
+                      className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-soft)]"
+                    >
+                      <div className="flex items-center gap-3 p-4">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedId(
+                              expandedId === card.id ? null : card.id,
+                            )
+                          }
+                          aria-expanded={expandedId === card.id}
+                          className="flex flex-1 items-center justify-between text-left text-sm font-semibold"
+                        >
+                          {config.cardName} {index + 1}
+                          <ChevronDown
+                            size={18}
+                            className={`transition-transform ${
+                              expandedId === card.id ? "rotate-180" : ""
+                            }`}
+                          />
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => setDeletingId(card.id)}
+                          aria-label={`Remove ${config.cardName} ${index + 1}`}
+                          className="rounded-lg p-2 text-red-500 hover:bg-red-500/10"
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      </div>
+
+                      {deletingId === card.id && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-red-300 bg-red-500/5 p-4 text-sm">
+                          <span>Remove this {config.cardName}?</span>
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setDeletingId(null)}
+                              className="rounded-lg border border-[var(--border)] px-3 py-2"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => removeCard(card.id)}
+                              className="rounded-lg bg-red-600 px-3 py-2 font-bold text-white"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {expandedId === card.id && (
+                        <div className="grid gap-5 border-t border-[var(--border)] p-4 sm:grid-cols-2">
+                          {config.cardFields.map((field) => (
+                            <div
+                              key={field.key}
+                              className={
+                                [
+                                  "description",
+                                  "review",
+                                  "bio",
+                                  "excerpt",
+                                ].includes(field.key)
+                                  ? "sm:col-span-2"
+                                  : ""
+                              }
+                            >
+                              {renderField(field, card, card.id)}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <AdminStickyFooter
+              onReload={reloadDraft}
+              onSave={saveDraft}
+              saving={saving}
+              busy={busy || Boolean(loadError)}
+              saveLabel="Save Section"
+              savingLabel="Saving..."
+            />
+          </>
+        )
       )}
     </div>
   );
