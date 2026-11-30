@@ -2,7 +2,7 @@
 
 import AdminStickyFooter from "@/app/Components/Admin/AdminStickyFooter";
 import { useKlinikoLanguage } from "@/app/Components/Admin/Kliniko/KlinikoLanguageProvider";
-import KlinikoLanguageBall from "@/app/Components/Admin/KlinikoLanguageBall";
+// import KlinikoLanguageBall from "@/app/Components/Admin/KlinikoLanguageBall";
 import { SECTIONS } from "@/Lib/Kliniko/sections";
 import RichTextEditor from "@/Lib/PageBuilder/blocks/shared/RichTextEditor";
 
@@ -982,7 +982,7 @@ function KlinikoEditor({ section, config }) {
         onError={() => toast.error("Cloudinary script could not be loaded.")}
       />
 
-      <KlinikoLanguageBall />
+      {/* <KlinikoLanguageBall /> */}
 
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>

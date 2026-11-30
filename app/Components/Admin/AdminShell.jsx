@@ -8,15 +8,14 @@ import {
   ArrowUpRight,
   BarChart3,
   BookOpenText,
-  CalendarCheck,
   Building2,
+  CalendarCheck,
   ChevronDown,
   ClipboardList,
   FileText,
   HeartHandshake,
   HeartPulse,
   Images,
-  Languages,
   LayoutDashboard,
   LogOut,
   Mail,
@@ -24,7 +23,7 @@ import {
   Moon,
   Newspaper,
   PanelTop,
-  RefreshCw,
+  PictureInPicture,
   Search,
   Settings,
   ShieldCheck,
@@ -33,7 +32,6 @@ import {
   UserRound,
   UsersRound,
   X,
-  PictureInPicture,
 } from "lucide-react";
 
 import { useTheme } from "next-themes";
@@ -141,21 +139,22 @@ const NAVIGATION = [
       },
     ],
   },
-  {
-    title: "Languages Settings",
-    items: [
-      {
-        title: "Languages",
-        href: "/admin/languages",
-        icon: Languages,
-      },
-      {
-        title: "Language Cleanup",
-        href: "/admin/language-sync",
-        icon: RefreshCw,
-      },
-    ],
-  },
+  ,
+  // {
+  //   title: "Languages Settings",
+  //   items: [
+  //     {
+  //       title: "Languages",
+  //       href: "/admin/languages",
+  //       icon: Languages,
+  //     },
+  //     {
+  //       title: "Language Cleanup",
+  //       href: "/admin/language-sync",
+  //       icon: RefreshCw,
+  //     },
+  //   ],
+  // }
   {
     title: "Administration",
     items: [
