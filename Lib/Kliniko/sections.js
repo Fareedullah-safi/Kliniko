@@ -108,6 +108,8 @@ export const SECTIONS = {
 
       image("Left", "Left Image"),
       image("RightImage", "Right Image"),
+      image("detailsBanner", "About Page Banner Image"),
+      rich("fullDescription", "Full Clinic Description — About Page", false),
     ],
   },
 

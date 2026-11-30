@@ -756,6 +756,7 @@ export default function KlinikoWhyChoose({ data = {}, cards = [] }) {
             />
 
             {/* FEATURE CARDS */}
+            {features.slice(0, 3).map((feature, index) => (
             <div className="mt-10 flex flex-col gap-5 lg:mt-12 lg:gap-6">
               {features.map((feature, index) => (
                 <FeatureCard
