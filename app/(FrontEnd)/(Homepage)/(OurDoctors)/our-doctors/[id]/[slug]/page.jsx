@@ -24,6 +24,7 @@ import { getKlinikoContent } from "@/Lib/Kliniko/getKlinikoContent";
 import KlinikoAppointment from "@/app/(FrontEnd)/(Homepage)/Home/KlinikoAppointment";
 import { DoctorReveal, DoctorSkillBar } from "../../DoctorMotion";
 import DoctorSocials from "../../DoctorSocials";
+import KlinikoLoader from "@/app/Components/Kliniko/KlinikoLoader";
 
 function InfoRow({ icon: Icon, label, children }) {
   return (
@@ -267,11 +268,7 @@ async function DoctorDetails({ params }) {
 export default function DoctorDetailsPage({ params }) {
   return (
     <Suspense
-      fallback={
-        <p role="status" className="p-8 text-center">
-          Loading doctor profile...
-        </p>
-      }
+      fallback={<KlinikoLoader mode="page" label="Loading Doctor Profile…" />}
     >
       <DoctorDetails params={params} />
     </Suspense>

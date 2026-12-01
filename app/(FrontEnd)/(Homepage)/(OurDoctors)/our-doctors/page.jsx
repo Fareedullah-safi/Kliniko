@@ -10,6 +10,7 @@ import {
 } from "@/Lib/Kliniko/doctorProfile";
 import { getKlinikoContent } from "@/Lib/Kliniko/getKlinikoContent";
 
+import KlinikoLoader from "@/app/Components/Kliniko/KlinikoLoader";
 import { DoctorReveal } from "./DoctorMotion";
 import DoctorSocials from "./DoctorSocials";
 
@@ -129,11 +130,7 @@ async function DoctorsDirectory() {
 export default function OurDoctorsPage() {
   return (
     <Suspense
-      fallback={
-        <p role="status" className="p-8 text-center">
-          Loading doctors...
-        </p>
-      }
+      fallback={<KlinikoLoader mode="page" label="Loading Our Doctors…" />}
     >
       <DoctorsDirectory />
     </Suspense>

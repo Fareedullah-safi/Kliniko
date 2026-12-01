@@ -10,6 +10,7 @@ import {
   BookOpenText,
   Building2,
   CalendarCheck,
+  CalendarCheck2,
   ChevronDown,
   ClipboardList,
   FileText,
@@ -159,9 +160,14 @@ const NAVIGATION = [
     title: "Administration",
     items: [
       {
-        title: "Messages",
+        title: "Contact Messages",
         href: "/admin/messages",
         icon: Mail,
+      },
+      {
+        title: "Appointments",
+        href: "/admin/appointments",
+        icon: CalendarCheck2,
       },
       {
         title: "Admin Management",

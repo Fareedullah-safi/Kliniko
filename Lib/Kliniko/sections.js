@@ -408,8 +408,12 @@ export const SECTIONS = {
   // 13. FOOTER
   // ==========================================
 
+  // Lib/Kliniko/sections.js (Only the footer section portion)
+
+  // Lib/Kliniko/sections.js (Footer section portion)
+
   footer: {
-    name: "Footer",
+    name: "Footer & Contact Info",
 
     fields: [
       image("logo", "Footer Logo"),
@@ -417,11 +421,12 @@ export const SECTIONS = {
       rich("brand", "Website Name", false),
       rich("description", "Footer Description", false),
 
-      rich("address", "Address", false),
-      rich("emailLabel", "Email Heading", false),
-      rich("email", "Email Address", false),
-      rich("phoneLabel", "Phone Heading", false),
-      rich("phone", "Phone Number", false),
+      // --- Footer Contact Fields ---
+      rich("address", "Footer Address", false),
+      rich("emailLabel", "Footer Email Heading", false),
+      rich("email", "Footer Email Address", false),
+      rich("phoneLabel", "Footer Phone Heading", false),
+      rich("phone", "Footer Phone Number", false),
 
       rich("servicesTitle", "Services Column Heading", false),
       rich("linksTitle", "Useful Links Column Heading", false),
@@ -430,6 +435,21 @@ export const SECTIONS = {
       rich("newsletterDescription", "Newsletter Description", false),
       rich("newsletterPlaceholder", "Newsletter Email Placeholder", false),
       rich("subscribeText", "Subscribe Button Text", false),
+
+      // --- Contact Page Banner Image ---
+      image("contactBannerImage", "Contact Page Banner Image"),
+
+      // --- Contact Page Specific Fields ---
+      rich("contactAddressLabel", "Contact Page Address Heading", false),
+      rich("contactAddress", "Contact Page Address", false),
+
+      rich("contactPhoneLabel", "Contact Page Phone Heading", false),
+      rich("contactPhone", "Contact Page Phone Number", false),
+
+      rich("contactEmailLabel", "Contact Page Email Heading", false),
+      rich("contactEmail", "Contact Page Email Address", false),
+
+      text("mapEmbedUrl", "Contact Page Clinic Map Embed URL"),
     ],
   },
 };
@@ -462,4 +482,3 @@ export const CONTENT_LANGUAGES = ["en", "fa", "ps"];
 export const DEFAULT_LANGUAGE = "en";
 
 export const ENABLE_DARI_EDITOR = true;
-  
