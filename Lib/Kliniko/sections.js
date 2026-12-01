@@ -309,6 +309,7 @@ export const SECTIONS = {
       rich("badge", "Section Label", false),
       rich("title", "Section Title"),
       image("detailsBanner", "Blog & Blog Details Banner Image"),
+      text("btnUrl", "View All News Link"),
     ],
 
     cardName: "Article",

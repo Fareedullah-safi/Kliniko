@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageCircle, Share2, UserRound } from "lucide-react";
+import { MessageCircle, Share2, UserRound, ArrowRight } from "lucide-react";
 import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
@@ -55,7 +55,7 @@ function rich(value) {
     .replace(/\u00a0/g, " ")
     .replace(/[\u200b-\u200d\ufeff]/g, "")
     .replace(/<p\b[^>]*>\s*<\/p>/gi, "")
-    .replace(/<\/(?:p|div|h[1-6])\s*>\s*<(?:p|div|h[1-6])\b[^>]*>/gi, "<br>");
+    .replace(/<\/(?:p|div|h[1-6])\s*>\s*<(?:p|div|h[1-6])\b[^>]*>/gi, "<br/>");
 
   return sanitizeHtml(html, {
     allowedTags: ["span", "strong", "b", "em", "i", "u", "s", "br"],
@@ -88,9 +88,7 @@ function safeUrl(value, fallback = "/blog", image = false) {
   if (typeof value !== "string") return fallback;
 
   const trimmed = value.trim();
-
   const markdown = /^\[[^\]]+\]\((https?:\/\/[^)]+)\)$/.exec(trimmed);
-
   const url = markdown ? markdown[1] : trimmed;
 
   if (url.startsWith("/") && !url.startsWith("//") && !/[\\\s"']/.test(url)) {
@@ -194,7 +192,7 @@ function SectionMark() {
 }
 
 // ==========================================
-// ORIGINAL FRAMER MOTION HOVER ANIMATIONS
+// FRAMER MOTION HOVER ANIMATIONS
 // ==========================================
 
 const CARD = {
@@ -244,12 +242,10 @@ const META = {
 function BlogCard({ post, index }) {
   const [imageError, setImageError] = useState(false);
   const [shareMessage, setShareMessage] = useState("");
-
   const timeoutRef = useRef(null);
 
   useEffect(() => () => clearTimeout(timeoutRef.current), []);
 
-  // Original working share logic
   const sharePost = async () => {
     const url = new URL(post.href, window.location.origin).href;
 
@@ -270,17 +266,14 @@ function BlogCard({ post, index }) {
       setShareMessage("Link copied");
     } catch (error) {
       if (error?.name === "AbortError") return;
-
       setShareMessage("Unable to share this article");
     }
 
     clearTimeout(timeoutRef.current);
-
     timeoutRef.current = setTimeout(() => setShareMessage(""), 2400);
   };
 
   return (
-    // Scroll animation: stagger each saved article
     <motion.div
       initial={{ opacity: 0, y: 32 }}
       whileInView={{ opacity: 1, y: 0 }}
@@ -392,7 +385,6 @@ function BlogCard({ post, index }) {
                 fill="currentColor"
                 aria-hidden="true"
               />
-
               <span
                 dangerouslySetInnerHTML={{
                   __html: post.authorHtml,
@@ -400,7 +392,6 @@ function BlogCard({ post, index }) {
               />
             </span>
 
-            {/* Show comment count only if saved */}
             {post.comments && (
               <span className="inline-flex items-center gap-[11px]">
                 <MessageCircle
@@ -409,7 +400,6 @@ function BlogCard({ post, index }) {
                   fill="currentColor"
                   aria-hidden="true"
                 />
-
                 {post.comments}
               </span>
             )}
@@ -485,7 +475,6 @@ function BlogCard({ post, index }) {
                   transition={{ duration: 0.35 }}
                   className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#6556ed] via-[#367dd7] to-[#139db3]"
                 />
-
                 <span className="relative z-10">Read More</span>
               </Link>
             </motion.div>
@@ -516,7 +505,6 @@ function BlogCard({ post, index }) {
                 transition={{ duration: 0.35 }}
                 className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#6455ed] via-[#377ed7] to-[#129cb3]"
               />
-
               <Share2
                 size={18}
                 strokeWidth={2.6}
@@ -544,10 +532,13 @@ function BlogCard({ post, index }) {
 export default function KlinikoBlogNews({ data = {}, cards = [] }) {
   // SECTION HEADING FROM MONGODB
   const badge = rich(data?.badge?.en || "Blog & News");
-
   const title = rich(
-    data?.title?.en || "Our Most Latest Health<br>News & Articles",
+    data?.title?.en || "Our Most Latest Health<br/>News & Articles",
   );
+
+  // BUTTON CONTENT FROM MONGODB
+  const btnText = rich(data?.btnText?.en || data?.btnText || "View All News");
+  const btnUrl = safeUrl(data?.btnUrl, "/blog");
 
   // ========================================
   // MONGODB POSTS WITH STATIC FALLBACK
@@ -565,25 +556,16 @@ export default function KlinikoBlogNews({ data = {}, cards = [] }) {
 
     return source.map((card, index) => {
       const fallback = DEFAULT_POSTS[index % DEFAULT_POSTS.length];
-
       const titleHtml = rich(card.title?.en ?? card.title ?? fallback.title);
 
       return {
         id: card.id || `blog-${index}`,
-
         titleHtml,
-
         titleText: plain(titleHtml),
-
         authorHtml: rich(card.author?.en ?? card.author ?? fallback.author),
-
         date: formatDate(card.date, fallback.date),
-
         image: safeUrl(card.image, fallback.image, true),
-
         href: safeUrl(card.link ?? card.href, fallback.href),
-
-        // No invented comment count for saved posts
         comments: saved.length ? card.comments || "" : fallback.comments,
       };
     });
@@ -595,37 +577,22 @@ export default function KlinikoBlogNews({ data = {}, cards = [] }) {
       className="relative overflow-hidden bg-white pt-[42px] pb-[95px] sm:pt-[50px] sm:pb-[110px]"
     >
       <div className="mx-auto w-full max-w-[1540px] px-6 sm:px-10 lg:px-12 2xl:px-6">
+        
         {/* ANIMATED SECTION HEADING */}
         <motion.div
-          initial={{
-            opacity: 0,
-            y: 22,
-          }}
-          whileInView={{
-            opacity: 1,
-            y: 0,
-          }}
-          viewport={{
-            once: true,
-            amount: 0.3,
-          }}
-          transition={{
-            duration: 0.68,
-            ease: EASE,
-          }}
+          initial={{ opacity: 0, y: 22 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.68, ease: EASE }}
           className="mx-auto max-w-[890px] text-center"
         >
           {/* SECTION BADGE */}
           <div className="flex items-center justify-center gap-3">
             <SectionMark />
-
             <span
               className="text-[19px] leading-none font-semibold text-[#101e50] sm:text-[22px]"
-              dangerouslySetInnerHTML={{
-                __html: badge,
-              }}
+              dangerouslySetInnerHTML={{ __html: badge }}
             />
-
             <SectionMark />
           </div>
 
@@ -633,9 +600,7 @@ export default function KlinikoBlogNews({ data = {}, cards = [] }) {
           <h2
             id="kliniko-blog-news-title"
             className="mx-auto mt-[29px] text-[clamp(2.2rem,3.3vw,3.5rem)] leading-[1.15] font-bold tracking-[-0.025em] text-[#101e50]"
-            dangerouslySetInnerHTML={{
-              __html: title,
-            }}
+            dangerouslySetInnerHTML={{ __html: title }}
           />
         </motion.div>
 
@@ -645,6 +610,47 @@ export default function KlinikoBlogNews({ data = {}, cards = [] }) {
             <BlogCard key={post.id} post={post} index={index} />
           ))}
         </div>
+
+        {/* --- VIEW ALL NEWS BUTTON --- */}
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.55, delay: 0.35, ease: EASE }}
+          className="mt-12 sm:mt-16 flex justify-center"
+        >
+          <motion.div
+            whileHover={{ y: -3, scale: 1.03 }}
+            whileTap={{ scale: 0.97 }}
+            transition={{ type: "spring", stiffness: 350, damping: 22 }}
+          >
+            <Link
+              href={btnUrl}
+              className="group relative inline-flex items-center gap-3 overflow-hidden rounded-full bg-[#101e50] px-8 sm:px-10 py-4 sm:py-4.5 text-base sm:text-lg font-bold text-white shadow-lg shadow-[#101e50]/15 transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-[#139db3] focus-visible:ring-offset-2"
+            >
+              {/* Animated Gradient Background on Hover */}
+              <motion.span
+                aria-hidden="true"
+                initial={{ opacity: 0 }}
+                whileHover={{ opacity: 1 }}
+                transition={{ duration: 0.4 }}
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#6556ed] via-[#367dd7] to-[#139db3] opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+              />
+
+              {/* Text */}
+              <span
+                className="relative z-10 transition-transform duration-200"
+                dangerouslySetInnerHTML={{ __html: btnText }}
+              />
+
+              {/* Icon Bubble */}
+              <span className="relative z-10 flex h-7 w-7 items-center justify-center rounded-full bg-white/20 transition-transform duration-300 group-hover:translate-x-1 group-hover:bg-white text-white group-hover:text-[#101e50]">
+                <ArrowRight className="h-4 w-4" />
+              </span>
+            </Link>
+          </motion.div>
+        </motion.div>
+
       </div>
     </section>
   );
