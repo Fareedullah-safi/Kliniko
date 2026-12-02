@@ -135,21 +135,18 @@ const TELEMETRY_STEPS = [
 const styles = `
   .lh-11d-loader {
     --lh-bg-deep: #021014;
-    --lh-bg-mid: #05222b;
-    --lh-bg-surface: #08323f;
     --lh-text: #ecfeff;
     --lh-muted: #84b5c4;
     --lh-accent: #00f5d4;
-    --lh-cyan: #00e5ff;
-    --lh-teal: #18aabc;
-    --lh-violet: #8a7aff;
     --lh-cycle: 3.2s;
     --rx: 0deg;
     --ry: 0deg;
 
     box-sizing: border-box;
-    display: grid;
-    place-items: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     isolation: isolate;
     color: var(--lh-text);
     text-align: center;
@@ -164,23 +161,23 @@ const styles = `
     box-sizing: border-box;
   }
 
-  /* ==========================================================================
-     11D: DARK TEAL ABYSSAL AURORA & CLINICAL HYPERSPACE BACKGROUND
-     ========================================================================== */
+  /* Full Viewport Lock — 0 Shift */
   .lh-11d-loader[data-mode="page"],
   .lh-11d-loader[data-mode="overlay"] {
     position: fixed;
     inset: 0;
+    width: 100vw;
+    height: 100vh;
     z-index: 999999;
     overflow: hidden;
-    padding: 24px;
+    padding: 0;
+    margin: 0;
     background-color: var(--lh-bg-deep);
     background-image:
       radial-gradient(circle at 50% 45%, rgb(11 66 82 / 70%) 0%, rgb(4 28 36 / 85%) 52%, #021014 100%),
       radial-gradient(ellipse at 18% 20%, rgb(0 245 212 / 16%), transparent 52%),
       radial-gradient(ellipse at 84% 80%, rgb(117 103 235 / 18%), transparent 54%),
       radial-gradient(ellipse at 80% 18%, rgb(24 170 188 / 16%), transparent 46%),
-      radial-gradient(ellipse at 20% 82%, rgb(0 229 255 / 12%), transparent 46%),
       linear-gradient(135deg, #020e12 0%, #052029 50%, #03131a 100%);
   }
 
@@ -189,7 +186,7 @@ const styles = `
     backdrop-filter: blur(24px) saturate(180%);
   }
 
-  /* 2D Bioluminescent Teal Perspective Grid Matrix */
+  /* Background Grid Matrix */
   .lh-11d-loader[data-mode="page"]::before,
   .lh-11d-loader[data-mode="overlay"]::before {
     content: "";
@@ -203,11 +200,11 @@ const styles = `
       linear-gradient(to right, rgb(24 170 188 / 12%) 1px, transparent 1px),
       linear-gradient(to bottom, rgb(24 170 188 / 12%) 1px, transparent 1px);
     background-size: 28px 28px, 56px 56px, 56px 56px;
-    mask-image: radial-gradient(ellipse at center, black 18%, transparent 74%);
-    animation: lhGridDrift11D 20s linear infinite;
+    mask-image: radial-gradient(ellipse at center, black 20%, transparent 74%);
+    animation: lhGridDrift 20s linear infinite;
   }
 
-  /* 11D Volumetric Dark Teal & Quantum Violet Aurora Membrane */
+  /* Volumetric Aurora */
   .lh-11d-loader[data-mode="page"]::after,
   .lh-11d-loader[data-mode="overlay"]::after {
     content: "";
@@ -226,19 +223,10 @@ const styles = `
       rgb(0 245 212 / 18%)
     );
     filter: blur(90px);
-    animation: lhAuroraSpin11D 14s linear infinite;
+    animation: lhAuroraSpin 14s linear infinite;
   }
 
-  .lh-11d-loader[data-mode="inline"] {
-    position: relative;
-    width: 100%;
-    min-height: 320px;
-    padding: 24px;
-    border-radius: 24px;
-    background: radial-gradient(circle at center, #072c38 0%, #03151b 100%);
-  }
-
-  /* 5D Real-Time Quantum Canvas Layer */
+  /* Canvas */
   .lh-11d-canvas {
     position: absolute;
     inset: 0;
@@ -248,22 +236,23 @@ const styles = `
     pointer-events: none;
   }
 
+  /* Center Content Block */
   .lh-11d-content {
     position: relative;
     z-index: 2;
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
+    margin: auto;
   }
 
-  /* ==========================================================================
-     9D & 6D: SPATIAL PARALLAX STAGE & CALABI-YAU GYROSCOPIC RINGS
-     ========================================================================== */
+  /* Full-Scale 3D Stage */
   .lh-11d-stage {
     position: relative;
     display: grid;
-    width: 290px;
-    height: 250px;
+    width: 280px;
+    height: 230px;
     place-items: center;
     perspective: 1100px;
   }
@@ -279,11 +268,11 @@ const styles = `
     transition: transform 0.15s ease-out;
   }
 
-  /* Obsidian Glass Pedestal Halo */
+  /* Full Scale Pedestal Halo */
   .lh-11d-halo {
     position: absolute;
-    width: 220px;
-    height: 220px;
+    width: 218px;
+    height: 218px;
     border-radius: 50%;
     background: radial-gradient(
       circle at 32% 28%,
@@ -297,7 +286,7 @@ const styles = `
       0 0 38px rgb(0 245 212 / 14%),
       inset 0 2px 24px rgb(0 229 255 / 22%),
       inset 0 -12px 28px rgb(2 12 16 / 90%);
-    animation: lhHaloPulse11D var(--lh-cycle) ease-in-out infinite;
+    animation: lhHaloPulse var(--lh-cycle) ease-in-out infinite;
   }
 
   .lh-11d-halo::before {
@@ -306,14 +295,13 @@ const styles = `
     inset: 9px;
     border-radius: 50%;
     border: 1.5px dashed rgb(0 245 212 / 38%);
-    animation: lhSpinReverse11D 24s linear infinite;
+    animation: lhSpinReverse 24s linear infinite;
   }
 
-  /* 8D Deep Abyssal Optical Portal */
   .lh-11d-portal {
     position: absolute;
-    width: 160px;
-    height: 160px;
+    width: 158px;
+    height: 158px;
     border-radius: 50%;
     background: radial-gradient(
       circle at 50% 50%,
@@ -327,25 +315,22 @@ const styles = `
       0 0 30px rgb(0 245 212 / 28%),
       0 0 55px rgb(117 103 235 / 22%);
     border: 1px solid rgb(0 245 212 / 42%);
-    animation: lhPortalBreath11D var(--lh-cycle) ease-in-out infinite;
+    animation: lhPortalBreath var(--lh-cycle) ease-in-out infinite;
   }
 
-  /* Sonic Shockwave Ripple Ring */
   .lh-11d-shockwave {
     position: absolute;
     width: 92px;
     height: 92px;
     border-radius: 50%;
     border: 2.5px solid #00f5d4;
-    box-shadow:
-      0 0 24px #00f5d4,
-      inset 0 0 18px #7567eb;
+    box-shadow: 0 0 24px #00f5d4, inset 0 0 18px #7567eb;
     opacity: 0;
     pointer-events: none;
-    animation: lhShockwave11D var(--lh-cycle) ease-out infinite;
+    animation: lhShockwave var(--lh-cycle) ease-out infinite;
   }
 
-  /* 6D Interlocking Gyroscopic Rings */
+  /* Full Scale 3D Gyro Rings */
   .lh-11d-gyro {
     position: absolute;
     border-radius: 50%;
@@ -354,8 +339,8 @@ const styles = `
   }
 
   .lh-11d-gyro--1 {
-    width: 200px;
-    height: 200px;
+    width: 198px;
+    height: 198px;
     border: 2px solid rgb(0 245 212 / 18%);
     border-top-color: #00f5d4;
     border-bottom-color: #00e5ff;
@@ -381,11 +366,10 @@ const styles = `
     animation: lhGyroOrbit3 5.2s linear infinite;
   }
 
-  /* Floor Caustic Shadow */
   .lh-11d-shadow {
     position: absolute;
-    bottom: 4px;
-    width: 124px;
+    bottom: 2px;
+    width: 122px;
     height: 18px;
     border-radius: 50%;
     background: radial-gradient(
@@ -395,12 +379,10 @@ const styles = `
       transparent 82%
     );
     filter: blur(8px);
-    animation: lhShadowPulse11D var(--lh-cycle) ease-in-out infinite;
+    animation: lhShadowPulse var(--lh-cycle) ease-in-out infinite;
   }
 
-  /* ==========================================================================
-     3D CAPSULE & HOSPITAL MEDICAL CROSS INTEGRATION
-     ========================================================================== */
+  /* Full Scale Master Capsule (136px x 54px) */
   .lh-11d-capsule-rig {
     position: relative;
     z-index: 5;
@@ -409,7 +391,7 @@ const styles = `
     display: flex;
     align-items: center;
     justify-content: center;
-    animation: lhCapsuleMasterChoreography var(--lh-cycle) cubic-bezier(0.34, 1.25, 0.64, 1) infinite;
+    animation: lhCapsuleChoreography var(--lh-cycle) cubic-bezier(0.34, 1.25, 0.64, 1) infinite;
   }
 
   .lh-11d-laser-axis {
@@ -425,7 +407,7 @@ const styles = `
     animation: lhCoreVisibility var(--lh-cycle) ease-in-out infinite;
   }
 
-  /* Floating Hospital Medical Cross Singularity */
+  /* Hospital Cross Core */
   .lh-11d-cross-core {
     position: absolute;
     top: 50%;
@@ -446,7 +428,7 @@ const styles = `
     filter: drop-shadow(0 0 12px #00f5d4) drop-shadow(0 0 24px #7567eb);
   }
 
-  /* Spinning DNA Double Helix */
+  /* DNA Helix */
   .lh-11d-dna {
     position: absolute;
     top: 50%;
@@ -496,6 +478,7 @@ const styles = `
     box-shadow: 0 0 10px #b8adff;
   }
 
+  /* Full Scale Burst Particles */
   .lh-11d-particle {
     position: absolute;
     top: 50%;
@@ -508,11 +491,11 @@ const styles = `
     box-shadow: 0 0 14px var(--color), 0 0 28px var(--color);
     opacity: 0;
     pointer-events: none;
-    animation: lhParticleBurst11D var(--lh-cycle) cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    animation: lhParticleBurst var(--lh-cycle) cubic-bezier(0.16, 1, 0.3, 1) infinite;
     animation-delay: var(--delay);
   }
 
-  /* 3D Capsule Shells */
+  /* Full Scale Capsule Halves */
   .lh-11d-half {
     position: absolute;
     top: 0;
@@ -524,12 +507,12 @@ const styles = `
 
   .lh-11d-half--left {
     left: 0;
-    animation: lhSlideLeftHalf var(--lh-cycle) cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    animation: lhSlideLeft var(--lh-cycle) cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
 
   .lh-11d-half--right {
     right: 0;
-    animation: lhSlideRightHalf var(--lh-cycle) cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    animation: lhSlideRight var(--lh-cycle) cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
 
   .lh-11d-shell {
@@ -638,29 +621,27 @@ const styles = `
       0 0 36px 10px #7567eb;
     z-index: 9;
     opacity: 0;
-    animation: lhSeamFlash11D var(--lh-cycle) ease-out infinite;
+    animation: lhSeamFlash var(--lh-cycle) ease-out infinite;
   }
 
-  /* ==========================================================================
-     10D: LABERIAS HOSPITAL BRANDING & ECG TELEMETRY
-     ========================================================================== */
+  /* Full Scale Typography & Layout */
   .lh-brand-wrap {
-    margin-top: 10px;
+    margin-top: 4px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
   }
 
   .lh-brand-badge {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 3px 10px;
+    padding: 3px 12px;
     border-radius: 999px;
-    background: rgb(0 245 212 / 8%);
-    border: 1px solid rgb(0 245 212 / 24%);
-    font-size: 10px;
+    background: rgb(0 245 212 / 10%);
+    border: 1px solid rgb(0 245 212 / 25%);
+    font-size: 10.5px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.16em;
@@ -677,12 +658,13 @@ const styles = `
   }
 
   .lh-11d-brand {
-    margin: 4px 0 0;
+    margin: 2px 0 0;
     color: var(--lh-text);
-    font-size: clamp(28px, 4.5vw, 40px);
+    font-family: var(--font-mona, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif);
+    font-size: clamp(30px, 4.2vw, 42px);
     font-weight: 800;
-    line-height: 1.1;
-    letter-spacing: -0.03em;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
     text-shadow:
       0 4px 24px rgb(0 0 0 / 75%),
       0 0 28px rgb(0 245 212 / 20%);
@@ -693,13 +675,13 @@ const styles = `
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    filter: drop-shadow(0 0 16px rgb(0 245 212 / 50%));
+    filter: drop-shadow(0 0 14px rgb(0 245 212 / 45%));
   }
 
   .lh-11d-ecg {
-    margin-top: 8px;
-    width: 180px;
-    height: 26px;
+    margin-top: 6px;
+    width: 170px;
+    height: 24px;
     overflow: visible;
   }
 
@@ -713,26 +695,26 @@ const styles = `
 
   .lh-11d-ecg-pulse {
     fill: none;
-    stroke: url(#lhEcgGradientDarkTeal);
+    stroke: url(#lhEcgGradFull);
     stroke-width: 2.25;
     stroke-linecap: round;
     stroke-linejoin: round;
     stroke-dasharray: 220;
     stroke-dashoffset: 220;
-    filter: drop-shadow(0 0 8px rgb(0 245 212 / 80%));
+    filter: drop-shadow(0 0 8px rgb(0 245 212 / 75%));
     animation: lhEcgSweep 2.2s linear infinite;
   }
 
   .lh-11d-label {
-    margin: 4px 0 0;
+    margin: 3px 0 0;
     color: var(--lh-muted);
-    font-size: 13px;
+    font-size: 13.5px;
     font-weight: 600;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.03em;
   }
 
   .lh-11d-telemetry {
-    margin: 3px 0 0;
+    margin: 2px 0 0;
     font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
@@ -744,10 +726,8 @@ const styles = `
     opacity: 0.95;
   }
 
-  /* ==========================================================================
-     MASTER 1D–11D KEYFRAME CHOREOGRAPHY
-     ========================================================================== */
-  @keyframes lhCapsuleMasterChoreography {
+  /* Keyframes */
+  @keyframes lhCapsuleChoreography {
     0% { transform: translateY(2px) rotate(0deg) scale(0.96); }
     34% { transform: translateY(-10px) rotate(720deg) scale(1.05); }
     38%, 74% { transform: translateY(-8px) rotate(720deg) scale(1.06); }
@@ -755,14 +735,14 @@ const styles = `
     90%, 100% { transform: translateY(2px) rotate(720deg) scale(0.96); }
   }
 
-  @keyframes lhSlideLeftHalf {
+  @keyframes lhSlideLeft {
     0%, 30%, 82%, 100% { transform: translateX(0px) rotate(0deg); }
     35% { transform: translateX(-6px) rotate(-3deg); }
     45%, 70% { transform: translateX(-38px) rotate(-5deg); }
     79% { transform: translateX(2px) rotate(0deg); }
   }
 
-  @keyframes lhSlideRightHalf {
+  @keyframes lhSlideRight {
     0%, 30%, 82%, 100% { transform: translateX(0px) rotate(0deg); }
     35% { transform: translateX(6px) rotate(3deg); }
     45%, 70% { transform: translateX(38px) rotate(5deg); }
@@ -770,33 +750,15 @@ const styles = `
   }
 
   @keyframes lhCoreVisibility {
-    0%, 33%, 78%, 100% {
-      opacity: 0;
-      transform: translate(-50%, -50%) scaleX(0.2);
-    }
-    44%, 69% {
-      opacity: 1;
-      transform: translate(-50%, -50%) scaleX(1);
-    }
+    0%, 33%, 78%, 100% { opacity: 0; transform: translate(-50%, -50%) scaleX(0.2); }
+    44%, 69% { opacity: 1; transform: translate(-50%, -50%) scaleX(1); }
   }
 
   @keyframes lhSingularityPulse {
-    0%, 32%, 78%, 100% {
-      opacity: 0;
-      transform: translate(-50%, -50%) scale(0.2);
-    }
-    45% {
-      opacity: 1;
-      transform: translate(-50%, -50%) scale(1.25);
-    }
-    58% {
-      opacity: 0.9;
-      transform: translate(-50%, -50%) scale(0.95);
-    }
-    70% {
-      opacity: 1;
-      transform: translate(-50%, -50%) scale(1.15);
-    }
+    0%, 32%, 78%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.1); }
+    45% { opacity: 1; transform: translate(-50%, -50%) scale(1.3); }
+    58% { opacity: 0.9; transform: translate(-50%, -50%) scale(0.95); }
+    70% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
   }
 
   @keyframes lhDnaWave {
@@ -804,30 +766,18 @@ const styles = `
     100% { transform: scaleY(1.15); opacity: 1; }
   }
 
-  @keyframes lhParticleBurst11D {
-    0%, 35% {
-      opacity: 0;
-      transform: translate3d(-50%, -50%, 0px) scale(0.1);
-    }
+  @keyframes lhParticleBurst {
+    0%, 35% { opacity: 0; transform: translate3d(-50%, -50%, 0px) scale(0.1); }
     46% { opacity: 1; }
-    76%, 100% {
-      opacity: 0;
-      transform: translate3d(var(--x), var(--y), var(--z)) scale(1);
-    }
+    76%, 100% { opacity: 0; transform: translate3d(var(--x), var(--y), var(--z)) scale(1); }
   }
 
-  @keyframes lhSeamFlash11D {
-    0%, 75%, 88%, 100% {
-      opacity: 0;
-      transform: translateX(-50%) scaleY(0.3);
-    }
-    79% {
-      opacity: 1;
-      transform: translateX(-50%) scaleY(1.35);
-    }
+  @keyframes lhSeamFlash {
+    0%, 75%, 88%, 100% { opacity: 0; transform: translateX(-50%) scaleY(0.3); }
+    79% { opacity: 1; transform: translateX(-50%) scaleY(1.35); }
   }
 
-  @keyframes lhShockwave11D {
+  @keyframes lhShockwave {
     0%, 76% { opacity: 0; transform: scale(0.5); }
     79% { opacity: 0.95; transform: scale(0.85); }
     98%, 100% { opacity: 0; transform: scale(2.35); }
@@ -848,12 +798,12 @@ const styles = `
     100% { transform: rotateX(18deg) rotateY(-68deg) rotateZ(360deg); }
   }
 
-  @keyframes lhHaloPulse11D {
+  @keyframes lhHaloPulse {
     0%, 100% { transform: scale(0.98); }
     50% { transform: scale(1.03); }
   }
 
-  @keyframes lhPortalBreath11D {
+  @keyframes lhPortalBreath {
     0%, 30%, 82%, 100% {
       transform: scale(0.95);
       box-shadow: inset 0 0 34px #000508, 0 0 26px rgb(0 245 212 / 25%);
@@ -864,7 +814,7 @@ const styles = `
     }
   }
 
-  @keyframes lhShadowPulse11D {
+  @keyframes lhShadowPulse {
     0%, 100% { opacity: 0.45; transform: scaleX(1.05); }
     45%, 70% { opacity: 0.24; transform: scaleX(1.42); }
   }
@@ -874,30 +824,30 @@ const styles = `
     100% { stroke-dashoffset: -220; }
   }
 
-  @keyframes lhSpinReverse11D {
+  @keyframes lhSpinReverse {
     0% { transform: rotate(360deg); }
     100% { transform: rotate(0deg); }
   }
 
-  @keyframes lhAuroraSpin11D {
+  @keyframes lhAuroraSpin {
     0% { transform: rotate(0deg) scale(1); }
     50% { transform: rotate(180deg) scale(1.14); }
     100% { transform: rotate(360deg) scale(1); }
   }
 
-  @keyframes lhGridDrift11D {
+  @keyframes lhGridDrift {
     0% { transform: translate3d(0, 0, 0); }
     100% { transform: translate3d(28px, 28px, 0); }
   }
 
   @keyframes lhPing {
-    75%, 100% { transform: scale(2); opacity: 0; }
+    75%, 100% { transform: scale(2.2); opacity: 0; }
   }
 `;
 
 export default function LaberiasLoader({
   mode = "page",
-  label = "Preparing Healthcare Services…",
+  label = "Loading…",
   showBrand = mode === "page",
   className = "",
 }) {
@@ -905,7 +855,6 @@ export default function LaberiasLoader({
   const canvasRef = useRef(null);
   const [telemetryIndex, setTelemetryIndex] = useState(0);
 
-  // Status Cycler
   useEffect(() => {
     const interval = setInterval(() => {
       setTelemetryIndex((prev) => (prev + 1) % TELEMETRY_STEPS.length);
@@ -913,7 +862,6 @@ export default function LaberiasLoader({
     return () => clearInterval(interval);
   }, []);
 
-  // HTML5 Molecular Canvas & Mouse Tilt Parallax
   useEffect(() => {
     const canvas = canvasRef.current;
     const container = containerRef.current;
@@ -923,18 +871,17 @@ export default function LaberiasLoader({
     if (!ctx) return;
 
     let animationFrameId;
-    let width = (canvas.width = container.offsetWidth || window.innerWidth);
-    let height = (canvas.height = container.offsetHeight || window.innerHeight);
+    let width = (canvas.width = window.innerWidth);
+    let height = (canvas.height = window.innerHeight);
 
     const handleResize = () => {
-      if (!container) return;
-      width = canvas.width = container.offsetWidth || window.innerWidth;
-      height = canvas.height = container.offsetHeight || window.innerHeight;
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
     };
 
     window.addEventListener("resize", handleResize);
 
-    const nodeCount = mode === "inline" ? 18 : 42;
+    const nodeCount = mode === "inline" ? 18 : 40;
     const nodes = Array.from({ length: nodeCount }, (_, i) => ({
       x: Math.random() * width,
       y: Math.random() * height,
@@ -989,11 +936,10 @@ export default function LaberiasLoader({
 
     const handleMouseMove = (e) => {
       if (!container) return;
-      const rect = container.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const rx = ((e.clientY - cy) / (rect.height / 2)) * -10;
-      const ry = ((e.clientX - cx) / (rect.width / 2)) * 10;
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight / 2;
+      const rx = ((e.clientY - cy) / cy) * -10;
+      const ry = ((e.clientX - cx) / cx) * 10;
       container.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
       container.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
     };
@@ -1017,42 +963,40 @@ export default function LaberiasLoader({
     >
       <style>{styles}</style>
 
-      {/* Quantum Molecular Field Canvas */}
+      {/* Fullscreen Quantum Canvas */}
       <canvas ref={canvasRef} className="lh-11d-canvas" aria-hidden="true" />
 
       <div className="lh-11d-content">
-        {/* 9D Interactive 3D Stage */}
+        {/* Full-Scale 3D Stage */}
         <div className="lh-11d-stage" aria-hidden="true">
           <div className="lh-11d-parallax">
-            {/* Obsidian Glass Pedestal & Optical Portal */}
             <span className="lh-11d-halo" />
             <span className="lh-11d-portal" />
             <span className="lh-11d-shockwave" />
 
-            {/* 6D Gyroscopic Orbits */}
+            {/* 6D Gyroscopes */}
             <span className="lh-11d-gyro lh-11d-gyro--1" />
             <span className="lh-11d-gyro lh-11d-gyro--2" />
             <span className="lh-11d-gyro lh-11d-gyro--3" />
 
-            {/* Floor Caustic Shadow */}
             <span className="lh-11d-shadow" />
 
-            {/* 3D Master Capsule Rig */}
+            {/* Full-Scale Master Capsule Rig */}
             <div className="lh-11d-capsule-rig">
               <span className="lh-11d-laser-axis" />
 
-              {/* ⭐ Floating Hospital Medical Cross Singularity */}
+              {/* Glowing Medical Cross Core */}
               <div className="lh-11d-cross-core">
                 <svg viewBox="0 0 24 24" fill="none">
                   <path
                     d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6V3z"
-                    fill="url(#lhCrossGrad)"
+                    fill="url(#lhCrossGradFull)"
                     stroke="#FFFFFF"
                     strokeWidth="1"
                   />
                   <defs>
                     <linearGradient
-                      id="lhCrossGrad"
+                      id="lhCrossGradFull"
                       x1="0"
                       y1="0"
                       x2="1"
@@ -1076,7 +1020,7 @@ export default function LaberiasLoader({
                 ))}
               </div>
 
-              {/* 5D Bursting Particles */}
+              {/* 14 Burst Particles */}
               {BURST_PARTICLES.map((p, idx) => (
                 <span
                   key={idx}
@@ -1111,7 +1055,7 @@ export default function LaberiasLoader({
           </div>
         </div>
 
-        {/* ⭐ Laberias Hospital Brand Header */}
+        {/* Full Scale Laberias Hospital Typography */}
         {showBrand && (
           <div className="lh-brand-wrap" aria-hidden="true">
             <div className="lh-brand-badge">
@@ -1128,7 +1072,7 @@ export default function LaberiasLoader({
         <svg className="lh-11d-ecg" viewBox="0 0 180 28" aria-hidden="true">
           <defs>
             <linearGradient
-              id="lhEcgGradientDarkTeal"
+              id="lhEcgGradFull"
               x1="0%"
               y1="0%"
               x2="100%"
@@ -1150,7 +1094,6 @@ export default function LaberiasLoader({
           />
         </svg>
 
-        {/* Dynamic Label & Telemetry Steps */}
         <p className="lh-11d-label">{label}</p>
         <p className="lh-11d-telemetry" aria-hidden="true">
           {TELEMETRY_STEPS[telemetryIndex]}
