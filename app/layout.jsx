@@ -1,5 +1,6 @@
 import { KlinikoLanguageProvider } from "@/app/Components/Admin/Kliniko/KlinikoLanguageProvider";
 import WowAnimation from "@/app/Components/WowAnimation";
+import MotionWrapper from "@/app/Components/MotionWrapper";
 import "@/app/globals.css";
 import { Mona_Sans, Noto_Sans_Arabic } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
@@ -20,7 +21,7 @@ const arabicFont = Noto_Sans_Arabic({
 
 const SITE_URL = "https://laberiashospital.com";
 
-// ⭐ 1. MASTER SEO METADATA
+// ⭐ 1. MASTER SEO METADATA (Next.js automatically builds the <head>)
 export const metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
@@ -57,8 +58,8 @@ export const metadata = {
   alternates: {
     canonical: SITE_URL,
     languages: {
-      "en": `${SITE_URL}`,
-      "ar": `${SITE_URL}/ar`,
+      en: `${SITE_URL}`,
+      ar: `${SITE_URL}/ar`,
     },
   },
   openGraph: {
@@ -109,14 +110,10 @@ export const metadata = {
       "max-snippet": -1,
     },
   },
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#1D8B8A" },
-    { media: "(prefers-color-scheme: dark)", color: "#0C1E21" },
-  ],
   manifest: "/manifest.json",
 };
 
-// ⭐ 2. GOOGLE STRUCTURED DATA SCHEMA (JSON-LD)
+// ⭐ 2. GOOGLE MEDICAL STRUCTURED DATA (JSON-LD)
 const hospitalStructuredData = {
   "@context": "https://schema.org",
   "@graph": [
@@ -134,11 +131,10 @@ const hospitalStructuredData = {
       image: `${SITE_URL}/og-image.jpg`,
       description:
         "Premier multi-specialty hospital and healthcare institution offering 24/7 emergency response, modern surgical units, and world-class outpatient care.",
-      telephone: "+1-800-555-0199", // Update with your actual hospital phone
-      emergencyTelephone: "+1-800-555-0911", // Update with emergency line
+      telephone: "+1-800-555-0199",
+      emergencyTelephone: "+1-800-555-0911",
       priceRange: "$$",
       isAcceptingNewPatients: true,
-      hasMap: "https://maps.google.com",
       openingHoursSpecification: [
         {
           "@type": "OpeningHoursSpecification",
@@ -175,22 +171,6 @@ const hospitalStructuredData = {
         { "@type": "MedicalProcedure", name: "Cardiology & Heart Care" },
         { "@type": "MedicalProcedure", name: "Maternity & Pediatric Intensive Care" },
       ],
-      potentialAction: {
-        "@type": "ReserveAction",
-        target: {
-          "@type": "EntryPoint",
-          urlTemplate: `${SITE_URL}/#appointment`,
-          inLanguage: ["en", "ar"],
-          actionPlatform: [
-            "http://schema.org/DesktopWebPlatform",
-            "http://schema.org/MobileWebPlatform",
-          ],
-        },
-        result: {
-          "@type": "Reservation",
-          name: "Medical Consultation / Doctor Appointment",
-        },
-      },
     },
     {
       "@type": "WebSite",
@@ -210,25 +190,21 @@ export default function RootLayout({ children }) {
       suppressHydrationWarning
       data-scroll-behavior="smooth"
     >
-      <head>
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        
-        {/* Inject Google Medical Rich Snippet Schema */}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(hospitalStructuredData),
-          }}
-        />
-      </head>
-
       <body
         className={`${monaSans.variable} ${arabicFont.variable}`}
         suppressHydrationWarning
       >
+        {/* ⭐ Google JSON-LD Schema with Hydration Guard */}
+        <script
+          id="hospital-schema-ldjson"
+          type="application/ld+json"
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(hospitalStructuredData),
+          }}
+        />
+
+        {/* Link navigation top bar */}
         <NextTopLoader
           color="#1D8B8A"
           initialPosition={0.08}
@@ -243,7 +219,10 @@ export default function RootLayout({ children }) {
 
         <WowAnimation />
 
-        <KlinikoLanguageProvider>{children}</KlinikoLanguageProvider>
+        {/* ⭐ Language context + Motion preloader engine */}
+        <KlinikoLanguageProvider>
+          <MotionWrapper>{children}</MotionWrapper>
+        </KlinikoLanguageProvider>
 
         <Toaster
           position="top-right"
