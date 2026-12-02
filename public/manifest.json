@@ -1,0 +1,17 @@
+{
+  "name": "Laberias Hospital",
+  "short_name": "Laberias",
+  "description": "Modern Healthcare & 24/7 Emergency Medical Center",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0C1E21",
+  "theme_color": "#1D8B8A",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

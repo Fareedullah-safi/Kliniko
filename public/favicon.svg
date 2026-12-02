@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <!-- Modern Teal Gradient -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#24A19F" />
+      <stop offset="50%" stop-color="#1D8B8A" />
+      <stop offset="100%" stop-color="#0F5353" />
+    </linearGradient>
+    <!-- Soft Glow Filter -->
+    <filter id="hospitalGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="12" stdDeviation="18" flood-color="#0F5353" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <!-- Premium Squircle Container -->
+  <rect width="512" height="512" rx="130" fill="url(#bgGrad)" filter="url(#hospitalGlow)"/>
+
+  <!-- Subtle Inner Glass Ring -->
+  <rect x="18" y="18" width="476" height="476" rx="112" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="6"/>
+
+  <!-- Medical Cross Silhouette -->
+  <path d="M206 100h100a18 18 0 0 1 18 18v88h88a18 18 0 0 1 18 18v100a18 18 0 0 1-18 18h-88v88a18 18 0 0 1-18 18H206a18 18 0 0 1-18-18v-88h-88a18 18 0 0 1-18-18V224a18 18 0 0 1 18-18h88v-88a18 18 0 0 1 18-18z" fill="#FFFFFF"/>
+
+  <!-- Dynamic Heartbeat / Pulse Wave -->
+  <path d="M128 256h68l22-52 38 104 32-68 18 16h78" fill="none" stroke="#1D8B8A" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  
+  <!-- Vitality Pulse Dot -->
+  <circle cx="386" cy="256" r="11" fill="#1D8B8A"/>
+</svg>

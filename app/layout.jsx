@@ -18,14 +18,188 @@ const arabicFont = Noto_Sans_Arabic({
   display: "swap",
 });
 
+const SITE_URL = "https://laberiashospital.com";
+
+// ⭐ 1. MASTER SEO METADATA
 export const metadata = {
-  title: "Bexon - Corporate Business",
-  description: "Corporate Business Website",
-  icons: {
-    icon: "/project-logo.jpg?v=1",
-    shortcut: "/project-logo.jpg?v=1",
-    apple: "/project-logo.jpg?v=1",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Laberias Hospital | Modern Healthcare, Surgery & 24/7 Emergency Care",
+    template: "%s | Laberias Hospital",
   },
+  description:
+    "Laberias Hospital is a premier multi-specialty medical center providing 24/7 emergency care, advanced surgical procedures, modern diagnostic imaging, cardiology, maternity, and specialized patient healthcare.",
+  applicationName: "Laberias Hospital",
+  keywords: [
+    "Laberias Hospital",
+    "Best Hospital Near Me",
+    "24/7 Emergency Hospital",
+    "Specialist Doctors",
+    "Surgery Center",
+    "Cardiology Clinic",
+    "Maternity and Child Care",
+    "Pediatrics",
+    "Orthopedic Surgery",
+    "Modern Diagnostic Lab",
+    "ICU Critical Care",
+    "Medical Consultation",
+    "Hospital Appointments Online",
+  ],
+  authors: [{ name: "Laberias Hospital Medical Board", url: SITE_URL }],
+  creator: "Laberias Hospital",
+  publisher: "Laberias Hospital",
+  category: "Medical & Health",
+  formatDetection: {
+    email: true,
+    address: true,
+    telephone: true,
+  },
+  alternates: {
+    canonical: SITE_URL,
+    languages: {
+      "en": `${SITE_URL}`,
+      "ar": `${SITE_URL}/ar`,
+    },
+  },
+  openGraph: {
+    title: "Laberias Hospital | Excellence in Healthcare & Patient Care",
+    description:
+      "24/7 Emergency Care, World-Class Medical Specialists, Modern ICU & Surgical Theaters. Book appointments and access health services.",
+    url: SITE_URL,
+    siteName: "Laberias Hospital",
+    locale: "en_US",
+    alternateLocale: ["ar_SA"],
+    type: "website",
+    images: [
+      {
+        url: "/og-image.jpg",
+        width: 1200,
+        height: 630,
+        type: "image/jpeg",
+        alt: "Laberias Hospital - Modern Healthcare Center",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Laberias Hospital | Modern Medical Care & 24/7 Emergency",
+    description:
+      "Advanced surgical procedures, diagnostics, and 24/7 compassionate emergency healthcare.",
+    images: ["/og-image.jpg"],
+  },
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "32x32" },
+    ],
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+    shortcut: ["/favicon.svg"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    nocache: false,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#1D8B8A" },
+    { media: "(prefers-color-scheme: dark)", color: "#0C1E21" },
+  ],
+  manifest: "/manifest.json",
+};
+
+// ⭐ 2. GOOGLE STRUCTURED DATA SCHEMA (JSON-LD)
+const hospitalStructuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Hospital",
+      "@id": `${SITE_URL}/#hospital`,
+      name: "Laberias Hospital",
+      url: SITE_URL,
+      logo: {
+        "@type": "ImageObject",
+        url: `${SITE_URL}/favicon.svg`,
+        width: "512",
+        height: "512",
+      },
+      image: `${SITE_URL}/og-image.jpg`,
+      description:
+        "Premier multi-specialty hospital and healthcare institution offering 24/7 emergency response, modern surgical units, and world-class outpatient care.",
+      telephone: "+1-800-555-0199", // Update with your actual hospital phone
+      emergencyTelephone: "+1-800-555-0911", // Update with emergency line
+      priceRange: "$$",
+      isAcceptingNewPatients: true,
+      hasMap: "https://maps.google.com",
+      openingHoursSpecification: [
+        {
+          "@type": "OpeningHoursSpecification",
+          dayOfWeek: [
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+            "Sunday",
+          ],
+          opens: "00:00",
+          closes: "23:59",
+        },
+      ],
+      medicalSpecialty: [
+        "Cardiovascular",
+        "Emergency",
+        "Neurology",
+        "Oncology",
+        "Pediatric",
+        "Surgical",
+        "Gynecologic",
+        "Obstetric",
+        "Orthopedic",
+        "Pathology",
+        "Radiology",
+      ],
+      availableService: [
+        { "@type": "MedicalProcedure", name: "24/7 Trauma & Emergency Medicine" },
+        { "@type": "MedicalProcedure", name: "Minimally Invasive Surgery" },
+        { "@type": "MedicalProcedure", name: "Advanced Diagnostic Radiology (MRI/CT)" },
+        { "@type": "MedicalProcedure", name: "Cardiology & Heart Care" },
+        { "@type": "MedicalProcedure", name: "Maternity & Pediatric Intensive Care" },
+      ],
+      potentialAction: {
+        "@type": "ReserveAction",
+        target: {
+          "@type": "EntryPoint",
+          urlTemplate: `${SITE_URL}/#appointment`,
+          inLanguage: ["en", "ar"],
+          actionPlatform: [
+            "http://schema.org/DesktopWebPlatform",
+            "http://schema.org/MobileWebPlatform",
+          ],
+        },
+        result: {
+          "@type": "Reservation",
+          name: "Medical Consultation / Doctor Appointment",
+        },
+      },
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      url: SITE_URL,
+      name: "Laberias Hospital",
+      publisher: { "@id": `${SITE_URL}/#hospital` },
+    },
+  ],
 };
 
 export default function RootLayout({ children }) {
@@ -37,7 +211,18 @@ export default function RootLayout({ children }) {
       data-scroll-behavior="smooth"
     >
       <head>
-        <link rel="icon" href="/project-logo.jpg?v=1" sizes="any" />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        
+        {/* Inject Google Medical Rich Snippet Schema */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(hospitalStructuredData),
+          }}
+        />
       </head>
 
       <body
@@ -53,7 +238,7 @@ export default function RootLayout({ children }) {
           showSpinner={false}
           easing="ease"
           speed={200}
-          shadow="0 0 10px #1D8B8A, 0 0 5px #1D8B8A"
+          shadow="0 0 12px #1D8B8A, 0 0 6px #1D8B8A"
         />
 
         <WowAnimation />
@@ -63,19 +248,14 @@ export default function RootLayout({ children }) {
         <Toaster
           position="top-right"
           richColors
-          // ★ Removed default closeButton
-          // ★ Stays for 3 seconds (unless hovered)
           duration={3000}
-          // ★ Pauses countdown on hover
           pauseWhenPageIsHidden
           toastOptions={{
             style: {
               fontFamily: "var(--font-mona), sans-serif",
-              // ★ Make the whole box clickable to dismiss
               cursor: "pointer",
             },
             classNames: {
-              // ★ High visibility box styles
               toast:
                 "rounded-2xl border-2 border-[#1D8B8A]/50 bg-[var(--surface,#0C1E21)] text-[var(--foreground,#FFFFFF)] shadow-2xl shadow-[#1D8B8A]/20 backdrop-blur-md transition-all text-sm font-medium hover:border-[#1D8B8A] hover:bg-[#1D8B8A]/5 hover:scale-[1.02] active:scale-[0.98]",
               title: "font-semibold text-base text-[var(--foreground)]",
@@ -84,7 +264,6 @@ export default function RootLayout({ children }) {
                 "bg-[#1D8B8A] hover:bg-[#167575] text-white text-xs font-semibold px-3 py-1.5 rounded-xl transition-colors shadow-sm",
               cancelButton:
                 "bg-[var(--surface-soft)] text-[var(--muted)] hover:text-[var(--foreground)] text-xs font-medium px-3 py-1.5 rounded-xl transition-colors",
-              // ★ Specific style rules for maximum visibility
               success:
                 "!border-[#1D8B8A]/60 !bg-[#1D8B8A]/15 !text-[#35B5B5] !shadow-[#1D8B8A]/30",
               error:
