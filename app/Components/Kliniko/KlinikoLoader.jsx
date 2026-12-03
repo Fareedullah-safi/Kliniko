@@ -153,6 +153,9 @@ const styles = `
     font-family: var(--font-mona, "Inter", system-ui, -apple-system, sans-serif);
     user-select: none;
     -webkit-font-smoothing: antialiased;
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+    touch-action: none !important;
   }
 
   .lh-11d-loader *,
@@ -161,17 +164,22 @@ const styles = `
     box-sizing: border-box;
   }
 
-  /* Full Viewport Lock — 0 Shift */
+  /* Full Viewport Absolute Lock — 0 Vertical Shift */
   .lh-11d-loader[data-mode="page"],
   .lh-11d-loader[data-mode="overlay"] {
-    position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100vh;
-    z-index: 999999;
-    overflow: hidden;
-    padding: 0;
-    margin: 0;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    z-index: 999999 !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    margin: 0 !important;
     background-color: var(--lh-bg-deep);
     background-image:
       radial-gradient(circle at 50% 45%, rgb(11 66 82 / 70%) 0%, rgb(4 28 36 / 85%) 52%, #021014 100%),
@@ -186,13 +194,13 @@ const styles = `
     backdrop-filter: blur(24px) saturate(180%);
   }
 
-  /* Background Grid Matrix */
+  /* Background Grid Matrix - Contained strictly within boundaries */
   .lh-11d-loader[data-mode="page"]::before,
   .lh-11d-loader[data-mode="overlay"]::before {
     content: "";
     position: absolute;
     z-index: -3;
-    inset: -60px;
+    inset: 0;
     pointer-events: none;
     opacity: 0.48;
     background-image:
@@ -209,9 +217,12 @@ const styles = `
   .lh-11d-loader[data-mode="overlay"]::after {
     content: "";
     position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
     z-index: -2;
-    width: 680px;
-    height: 680px;
+    width: min(680px, 90vw);
+    height: min(680px, 90vh);
     border-radius: 50%;
     pointer-events: none;
     background: conic-gradient(
@@ -245,6 +256,8 @@ const styles = `
     align-items: center;
     justify-content: center;
     margin: auto;
+    max-height: 100dvh;
+    overflow: hidden;
   }
 
   /* Full-Scale 3D Stage */
@@ -252,7 +265,7 @@ const styles = `
     position: relative;
     display: grid;
     width: 280px;
-    height: 230px;
+    height: 210px;
     place-items: center;
     perspective: 1100px;
   }
@@ -382,7 +395,7 @@ const styles = `
     animation: lhShadowPulse var(--lh-cycle) ease-in-out infinite;
   }
 
-  /* Full Scale Master Capsule (136px x 54px) */
+  /* Full Scale Master Capsule */
   .lh-11d-capsule-rig {
     position: relative;
     z-index: 5;
@@ -478,7 +491,7 @@ const styles = `
     box-shadow: 0 0 10px #b8adff;
   }
 
-  /* Full Scale Burst Particles */
+  /* Particles */
   .lh-11d-particle {
     position: absolute;
     top: 50%;
@@ -495,7 +508,7 @@ const styles = `
     animation-delay: var(--delay);
   }
 
-  /* Full Scale Capsule Halves */
+  /* Capsule Halves */
   .lh-11d-half {
     position: absolute;
     top: 0;
@@ -624,33 +637,33 @@ const styles = `
     animation: lhSeamFlash var(--lh-cycle) ease-out infinite;
   }
 
-  /* Full Scale Typography & Layout */
+  /* Typography & Layout */
   .lh-brand-wrap {
-    margin-top: 4px;
+    margin-top: 2px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 3px;
+    gap: 2px;
   }
 
   .lh-brand-badge {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 3px 12px;
+    padding: 2px 10px;
     border-radius: 999px;
     background: rgb(0 245 212 / 10%);
     border: 1px solid rgb(0 245 212 / 25%);
-    font-size: 10.5px;
+    font-size: 10px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.14em;
     color: #00f5d4;
   }
 
   .lh-brand-badge-dot {
-    width: 6px;
-    height: 6px;
+    width: 5px;
+    height: 5px;
     border-radius: 50%;
     background-color: #00f5d4;
     box-shadow: 0 0 8px #00f5d4;
@@ -661,7 +674,7 @@ const styles = `
     margin: 2px 0 0;
     color: var(--lh-text);
     font-family: var(--font-mona, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif);
-    font-size: clamp(30px, 4.2vw, 42px);
+    font-size: clamp(26px, 3.8vw, 36px);
     font-weight: 800;
     line-height: 1.05;
     letter-spacing: -0.04em;
@@ -679,9 +692,9 @@ const styles = `
   }
 
   .lh-11d-ecg {
-    margin-top: 6px;
-    width: 170px;
-    height: 24px;
+    margin-top: 4px;
+    width: 150px;
+    height: 20px;
     overflow: visible;
   }
 
@@ -706,19 +719,19 @@ const styles = `
   }
 
   .lh-11d-label {
-    margin: 3px 0 0;
+    margin: 2px 0 0;
     color: var(--lh-muted);
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 600;
     letter-spacing: 0.03em;
   }
 
   .lh-11d-telemetry {
     margin: 2px 0 0;
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.12em;
     background: linear-gradient(90deg, #00f5d4, #00e5ff, #a799ff);
     -webkit-background-clip: text;
     background-clip: text;
@@ -854,6 +867,21 @@ export default function LaberiasLoader({
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
   const [telemetryIndex, setTelemetryIndex] = useState(0);
+
+  /* Lock body and html scroll when loader is visible */
+  useEffect(() => {
+    if (mode === "page" || mode === "overlay") {
+      const originalBodyOverflow = document.body.style.overflow;
+      const originalHtmlOverflow = document.documentElement.style.overflow;
+      document.body.style.overflow = "hidden";
+      document.documentElement.style.overflow = "hidden";
+
+      return () => {
+        document.body.style.overflow = originalBodyOverflow;
+        document.documentElement.style.overflow = originalHtmlOverflow;
+      };
+    }
+  }, [mode]);
 
   useEffect(() => {
     const interval = setInterval(() => {

@@ -1,7 +1,7 @@
 "use client";
 
-import Footer from "@/app/Components/KlinikoFooter";
-import { NavBar } from "@/app/Components/NavBar";
+import Footer from "@/app/(FrontEnd)/(Homepage)/(Navbar&Footer)/KlinikoFooter";
+import { NavBar } from "@/app/(FrontEnd)/(Homepage)/(Navbar&Footer)/NavBar";
 import { usePathname } from "next/navigation";
 
 export default function FrontEndLayout({ children }) {
