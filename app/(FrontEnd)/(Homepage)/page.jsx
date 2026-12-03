@@ -1,11 +1,13 @@
-import { connection } from "next/server";
+import { Suspense } from "react";
+
+import KlinikoLoader from "@/app/Components/Kliniko/KlinikoLoader";
 import {
   doctorHref,
   doctorSocialLinks,
   doctorText,
 } from "@/Lib/Kliniko/doctorProfile";
-import KlinikoLoader from "@/app/Components/Kliniko/KlinikoLoader";
 import { getKlinikoContent } from "@/Lib/Kliniko/getKlinikoContent";
+
 import KlinikoAbout from "./Home/KlinikoAbout";
 import KlinikoAppointment from "./Home/KlinikoAppointment";
 import KlinikoBlogNews from "./Home/KlinikoBlogNews";
@@ -15,36 +17,32 @@ import KlinikoHero from "./Home/KlinikoHero";
 import KlinikoServices from "./Home/KlinikoServices";
 import KlinikoTestimonials from "./Home/KlinikoTestimonials";
 import KlinikoWhyChoose from "./Home/KlinikoWhyChoose";
-import { Suspense } from "react";
 
 const LOADER_DURATION = 3000;
 
-async function HomeContent() {
-  await connection();
+function waitForLoader() {
+  return new Promise((resolve) => setTimeout(resolve, LOADER_DURATION));
+}
 
-  // Load the CMS and start the timer together.
-  // Show the homepage after both are ready.
-  const [cms] = await Promise.all([
-    getKlinikoContent(),
-    new Promise((resolve) => setTimeout(resolve, LOADER_DURATION)),
-  ]);
+async function HomeContent() {
+  const [cms] = await Promise.all([getKlinikoContent(), waitForLoader()]);
 
   const savedDoctors = (cms.doctors?.cards ?? []).filter(
-    (card) => card?.id && doctorText(card.name),
+    (doctor) => doctor?.id && doctorText(doctor.name),
   );
 
-  const doctorCards = savedDoctors.map((card) => ({
-    id: card.id,
-    name: card.name,
-    specialty: card.specialty,
-    image: card.image,
-    link: doctorHref(card),
-    ...doctorSocialLinks(card),
+  const doctorCards = savedDoctors.map((doctor) => ({
+    id: doctor.id,
+    name: doctor.name,
+    specialty: doctor.specialty,
+    image: doctor.image,
+    link: doctorHref(doctor),
+    ...doctorSocialLinks(doctor),
   }));
 
-  const doctorOptions = savedDoctors.map((card) => ({
-    id: card.id,
-    name: doctorText(card.name),
+  const doctorOptions = savedDoctors.map((doctor) => ({
+    id: doctor.id,
+    name: doctorText(doctor.name),
   }));
 
   return (
@@ -60,10 +58,13 @@ async function HomeContent() {
 
       <KlinikoWhyChoose
         data={cms["why-choose"]?.content ?? {}}
-        cards={cms["why-choose"]?.cards ?? []}
+        cards={(cms["why-choose"]?.cards ?? []).slice(0, 3)}
       />
 
-      <KlinikoDoctors data={cms.doctors?.content ?? {}} cards={doctorCards} />
+      <KlinikoDoctors
+        data={cms.doctors?.content ?? {}}
+        cards={doctorCards.slice(0, 4)}
+      />
 
       <KlinikoCaseStudy
         data={cms["case-study"]?.content ?? {}}

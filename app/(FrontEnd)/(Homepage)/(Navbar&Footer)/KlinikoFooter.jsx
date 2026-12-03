@@ -6,11 +6,6 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-const FOOTER_API = "/api/kliniko/footer?public=1";
-
-const NAVBAR_API = "/api/navbar?public=1";
-
-// Keep the original molecular background.
 const NODES = [
   [10, 150, 5],
   [86, 114, 9],
@@ -128,32 +123,14 @@ function KlinikoLogo() {
   );
 }
 
-async function readApi(url, signal) {
-  const response = await fetch(url, {
-    cache: "no-store",
-    signal,
-  });
-
-  if (!response.ok) {
-    throw new Error(`${url} returned HTTP ${response.status}.`);
-  }
-
-  const result = await response.json();
-
-  if (!result.success || !result.data) {
-    throw new Error(result.message || `Could not load ${url}.`);
-  }
-
-  return result.data;
-}
-
-// Run after fetching. Convert rich-editor HTML to plain text once,
-// so a heading, email address, or placeholder never shows HTML tags.
 function editorText(value) {
   if (typeof value !== "string" || !value.trim()) return "";
 
-  const template = document.createElement("template");
+  if (typeof document === "undefined") {
+    return value.replace(/<[^>]*>/g, "").trim();
+  }
 
+  const template = document.createElement("template");
   template.innerHTML = value
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/(?:p|div|li|h[1-6])>/gi, "$&\n");
@@ -232,7 +209,7 @@ function ContactItem({ icon: Icon, label, value, href, address = false }) {
 }
 
 function FooterLinkColumn({ title, links, rtl }) {
-  if (links.length === 0) return null;
+  if (!links || links.length === 0) return null;
 
   return (
     <nav aria-label={title} className="min-w-0">
@@ -247,7 +224,7 @@ function FooterLinkColumn({ title, links, rtl }) {
               transition={{ type: "spring", stiffness: 320, damping: 23 }}
             >
               <Link
-                href={item.href}
+                href={item.href || "/"}
                 className="text-[15px] leading-[1.45] font-medium text-[#F3F5FB] transition-colors hover:text-[#39C6D8] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#39C6D8] sm:text-[16px]"
               >
                 {item.title}
@@ -260,10 +237,16 @@ function FooterLinkColumn({ title, links, rtl }) {
   );
 }
 
-export default function KlinikoFooter({ onNewsletterSubscribe }) {
+export default function KlinikoFooter({
+  footerData = null,
+  navbarData = null,
+  onNewsletterSubscribe,
+}) {
   const { language, defaultLanguage, direction } = useKlinikoLanguage();
 
   const [content, setContent] = useState({});
+  const [currentYear, setCurrentYear] = useState("");
+  const [navbarLogo, setNavbarLogo] = useState("");
   const [cards, setCards] = useState([]);
   const [newsletterState, setNewsletterState] = useState({
     status: "idle",
@@ -271,80 +254,75 @@ export default function KlinikoFooter({ onNewsletterSubscribe }) {
   });
 
   useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
+    setCurrentYear(String(new Date().getFullYear()));
 
-    // Each request can succeed independently.
-    async function loadContent() {
-      try {
-        const data = await readApi(FOOTER_API, signal);
-        const saved = data.content || {};
-        const nextContent = {};
+    const saved =
+      footerData?.content ||
+      (footerData?.address || footerData?.phone || footerData?.email
+        ? footerData
+        : {});
+    const nextContent = {};
 
-        for (const [key, value] of Object.entries(saved)) {
-          if (key === "logo") {
-            nextContent.logo =
-              typeof value === "string" ? value : value?.url || "";
-          } else {
-            nextContent[key] = readTextField(value);
-          }
-        }
-
-        if (!signal.aborted) setContent(nextContent);
-      } catch (error) {
-        if (!signal.aborted) console.error("Footer content:", error);
+    for (const [key, value] of Object.entries(saved)) {
+      if (key === "logo") {
+        nextContent.logo = typeof value === "string" ? value : value?.url || "";
+      } else {
+        nextContent[key] = readTextField(value);
       }
     }
+    setContent(nextContent);
 
-    async function loadNavbarLinks() {
-      try {
-        const data = await readApi(NAVBAR_API, signal);
-        const savedCards = Array.isArray(data.cards) ? data.cards : [];
+    const nav = navbarData || {};
+    const navContent = nav?.content || nav;
+    const logoCandidate = navContent?.logo || nav?.logo || "";
+    const navLogo =
+      typeof logoCandidate === "string" ? logoCandidate : logoCandidate?.url || "";
+    setNavbarLogo(navLogo);
 
-        const selected = savedCards.filter((card) => {
-          const enabled =
-            card?.showInFooter === true || card?.showInFooter === "true";
-
-          return (
-            enabled &&
-            typeof card.link === "string" &&
-            /^\/(?!\/)[^\s\\]*$/.test(card.link)
-          );
-        });
-
-        if (!signal.aborted) setCards(selected);
-      } catch (error) {
-        if (!signal.aborted) console.error("Footer navbar links:", error);
-      }
-    }
-
-    void loadContent();
-    void loadNavbarLinks();
-
-    return () => controller.abort();
-  }, []);
+    const savedCards = Array.isArray(nav?.cards)
+      ? nav.cards
+      : Array.isArray(nav)
+        ? nav
+        : [];
+    const footerExplicit = savedCards.filter(
+      (card) => card?.showInFooter === true || card?.showInFooter === "true",
+    );
+    const pool = footerExplicit.length > 0 ? footerExplicit : savedCards;
+    setCards(
+      pool.filter((card) => card && typeof (card.link || card.href) === "string"),
+    );
+  }, [footerData, navbarData]);
 
   function field(key, fallback = "") {
     return translate(content[key], language, defaultLanguage, fallback);
   }
 
+  const activeLogo = navbarLogo || content.logo || "";
+
   const links = cards
-    .map((card) => ({
-      id: card.id,
-      href: card.link,
-      title: translate(card.label, language, defaultLanguage),
+    .map((card, index) => ({
+      id: card.id || card._id || `footer-link-${index}`,
+      href: card.link || card.href || "/",
+      title:
+        translate(card.label || card.title, language, defaultLanguage) ||
+        card.name,
     }))
     .filter((link) => link.title);
 
-  // Example: [A, B, C, D, E] becomes [A, B, C] and [D, E].
   const middle = Math.ceil(links.length / 2);
   const services = links.slice(0, middle);
   const usefulLinks = links.slice(middle);
 
   const brand = field("brand", "Kliniko");
-  const address = field("address");
-  const email = field("email");
-  const phone = field("phone");
+  const address = field("contactAddress") || field("address");
+  const addressLabel =
+    field("contactAddressLabel") || "Our Location / Address";
+  const email = field("contactEmail") || field("email");
+  const emailLabel =
+    field("contactEmailLabel") || field("emailLabel", "Email Address");
+  const phone = field("contactPhone") || field("phone");
+  const phoneLabel =
+    field("contactPhoneLabel") || field("phoneLabel", "Call Anytime");
   const description = field("description");
   const newsletterDescription = field("newsletterDescription");
   const emailPlaceholder = field("newsletterPlaceholder", "Email Address");
@@ -412,18 +390,23 @@ export default function KlinikoFooter({ onNewsletterSubscribe }) {
         {(address || email || phone) && (
           <div className="relative overflow-hidden rounded-[21px] bg-[#189CAF] px-5 py-7 sm:px-8 sm:py-9 lg:px-[42px] lg:py-[41px]">
             <div className="relative grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-[1.15fr_1.15fr_1fr] lg:items-center">
-              <ContactItem icon={MapPinned} value={address} address />
+              <ContactItem
+                icon={MapPinned}
+                label={addressLabel}
+                value={address}
+                address
+              />
 
               <ContactItem
                 icon={Mail}
-                label={field("emailLabel", "Email Address")}
+                label={emailLabel}
                 value={email}
                 href={email ? `mailto:${email}` : undefined}
               />
 
               <ContactItem
                 icon={Headphones}
-                label={field("phoneLabel", "Call Anytime")}
+                label={phoneLabel}
                 value={phone}
                 href={phone ? `tel:${phone.replace(/[^\d+]/g, "")}` : undefined}
               />
@@ -440,16 +423,14 @@ export default function KlinikoFooter({ onNewsletterSubscribe }) {
               aria-label={`${brand} home`}
               className="inline-block max-w-full rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2DBFD0]"
             >
-              {content.logo ? (
+              {activeLogo ? (
                 <img
-                  src={content.logo}
+                  src={activeLogo}
                   alt={brand}
                   className="h-auto max-h-[90px] w-auto max-w-[min(280px,100%)] object-contain"
                 />
-              ) : brand === "Kliniko" ? (
-                <KlinikoLogo />
               ) : (
-                <span className="text-4xl font-bold">{brand}</span>
+                <KlinikoLogo />
               )}
             </Link>
 
@@ -542,7 +523,7 @@ export default function KlinikoFooter({ onNewsletterSubscribe }) {
       <div className="relative z-10 bg-[#2A3965]/80">
         <div className="mx-auto w-full max-w-[1540px] px-6 py-[26px] sm:px-10 lg:px-12 2xl:px-6">
           <p className="text-[14px] leading-[1.6] font-medium text-white sm:text-[15px]">
-            Copyright © 2026{" "}
+            Copyright © {currentYear}{" "}
             <span className="font-bold text-[#20B2C5]">NetHub</span>. All Rights
             Reserved. Developed By{" "}
             <span className="font-bold text-[#20B2C5]">NetHub</span>.

@@ -7,8 +7,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
-const API = "/api/navbar?public=1";
-
 const FALLBACK_ITEMS = [
   { id: "home", label: { en: "Home" }, link: "/" },
   { id: "about", label: { en: "About" }, link: "/about" },
@@ -454,7 +452,7 @@ function NavbarMenu({
   );
 }
 
-export function NavBar() {
+export function NavBar({ initialData = null }) {
   const pathname = usePathname();
   const router = useRouter();
   const { language, defaultLanguage, direction } = useKlinikoLanguage();
@@ -464,7 +462,7 @@ export function NavBar() {
   const searchButtonRef = useRef(null);
   const menuButtonRef = useRef(null);
 
-  const [navbar, setNavbar] = useState(null);
+  const [navbar, setNavbar] = useState(initialData);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -472,47 +470,8 @@ export function NavBar() {
   const [query, setQuery] = useState("");
 
   useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadNavbar() {
-      try {
-        const response = await fetch(API, {
-          cache: "no-store",
-          signal: controller.signal,
-          headers: { Accept: "application/json" },
-        });
-
-        if (!response.ok) {
-          throw new Error(`Navbar API returned HTTP ${response.status}.`);
-        }
-
-        const result = await response.json();
-
-        if (result.success === false || !Array.isArray(result.data?.cards)) {
-          throw new Error(result.message || "Invalid navbar response.");
-        }
-
-        if (
-          result.version === null &&
-          result.data.cards.length === 0 &&
-          Object.keys(result.data.content || {}).length === 0
-        ) {
-          return;
-        }
-
-        if (!controller.signal.aborted) {
-          setNavbar(result.data);
-        }
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          console.error("Could not load Kliniko navbar:", error.message);
-        }
-      }
-    }
-
-    loadNavbar();
-    return () => controller.abort();
-  }, []);
+    if (initialData) setNavbar(initialData);
+  }, [initialData]);
 
   useEffect(() => {
     setMobileOpen(false);

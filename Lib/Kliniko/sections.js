@@ -417,9 +417,9 @@ export const SECTIONS = {
     name: "Footer & Contact Info",
 
     fields: [
-      image("logo", "Footer Logo"),
+      // image("logo", "Footer Logo"),
 
-      rich("brand", "Website Name", false),
+      // rich("brand", "Website Name", false),
       rich("description", "Footer Description", false),
 
       // --- Footer Contact Fields ---
