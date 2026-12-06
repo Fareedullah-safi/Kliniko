@@ -56,6 +56,6 @@ app
       });
   })
   .catch((err) => {
-    console.error("Next.js prepare error:", err);
+    console.error("Next.js prepare error: ", err);
     process.exit(1);
   });
