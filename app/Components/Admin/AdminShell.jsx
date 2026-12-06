@@ -13,7 +13,6 @@ import {
   CalendarCheck2,
   ChevronDown,
   ClipboardList,
-  FileText,
   HeartHandshake,
   HeartPulse,
   Images,
@@ -133,11 +132,11 @@ const NAVIGATION = [
         href: "/admin/kliniko/footer",
         icon: Mail,
       },
-      {
-        title: "Website Pages",
-        href: "/admin/pages",
-        icon: FileText,
-      },
+      // {
+      //   title: "Website Pages",
+      //   href: "/admin/pages",
+      //   icon: FileText,
+      // },
     ],
   },
   ,
@@ -384,14 +383,6 @@ export default function AdminShell({ children }) {
             }
           } catch (error) {
             if (cancelled) return;
-
-            if (error.response?.status === 404) {
-              if (process.env.NODE_ENV !== "production") {
-                console.warn("Admin profile not found. Using session details.");
-              }
-            } else {
-              console.error("Admin profile unavailable:", error);
-            }
           }
         }
       } catch (error) {
@@ -556,7 +547,7 @@ export default function AdminShell({ children }) {
           type="button"
           aria-label="Close admin menu"
           onClick={() => setMobileOpen(false)}
-          className="fixed inset-0 z-40 bg-[#071735]/60 backdrop-blur-[3px] lg:hidden"
+          className="fixed inset-0 z-400 bg-[#071735]/60 backdrop-blur-[3px] lg:hidden"
         />
       )}
 
@@ -566,7 +557,7 @@ export default function AdminShell({ children }) {
 
       <aside
         aria-label="Admin sidebar"
-        className={`fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col overflow-hidden transition-[background-color,color,transform] duration-300 ease-out ${
+        className={`!fixed top-0 bottom-0 left-0 z-[500] h-dvh flex w-[280px] flex-col overflow-hidden transition-[background-color,color,transform] duration-300 ease-out ${
           isDark
             ? "bg-[#101E50] text-white shadow-[12px_0_35px_rgba(5,16,50,0.10)]"
             : "border-r border-[#E2E8F0] bg-white text-[#101E50] shadow-[12px_0_35px_rgba(5,16,50,0.04)]"
@@ -725,7 +716,7 @@ export default function AdminShell({ children }) {
 
       <div className="min-w-0 lg:pl-[280px]">
         {/* HEADER */}
-        <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)]/95 px-4 shadow-[0_2px_16px_rgba(16,30,80,0.025)] backdrop-blur-xl sm:px-6 xl:px-8">
+        <header className="sticky top-0 z-300 flex h-[76px] items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)]/95 px-4 shadow-[0_2px_16px_rgba(16,30,80,0.025)] backdrop-blur-xl sm:px-6 xl:px-8">
           {/* LEFT */}
           <div className="flex min-w-0 items-center gap-4">
             <button
@@ -833,7 +824,7 @@ export default function AdminShell({ children }) {
               </button>
 
               {profileOpen && (
-                <div className="absolute top-[51px] right-0 z-50 w-[275px] rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2 shadow-[0_18px_50px_rgba(12,30,80,0.16)]">
+                <div className="absolute top-[51px] right-0 z-500 w-[275px] rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2 shadow-[0_18px_50px_rgba(12,30,80,0.16)]">
                   <div className="border-b border-[var(--border)] px-3 py-3">
                     <p className="truncate text-sm font-bold text-[var(--foreground)]">
                       {admin.name}

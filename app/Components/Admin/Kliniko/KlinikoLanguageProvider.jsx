@@ -124,10 +124,6 @@ export function KlinikoLanguageProvider({ children }) {
 
       const result = await response.json();
 
-      if (!response.ok || !result.success || !Array.isArray(result.languages)) {
-        throw new Error(result.message || "Failed to load languages.");
-      }
-
       const list = normalizeLanguages(result.languages);
 
       if (!list.length) {

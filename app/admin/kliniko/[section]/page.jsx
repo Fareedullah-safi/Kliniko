@@ -487,7 +487,26 @@ function KlinikoEditor({ section, config }) {
         }
       } catch (error) {
         if (!controller.signal.aborted) {
-          setLoadError(error.message || "Could not load section.");
+          // Keep the editor usable if GET fails. Existing browser drafts are
+          // restored; otherwise start with a clean empty section. Revision 0
+          // makes the API reject a save if a database record already exists.
+          const local = discardLocal.current ? null : readDraft(section);
+          const fallback = normalizeSection(config, local || null);
+
+          if (discardLocal.current) clearDraft(section);
+          discardLocal.current = false;
+
+          draftRef.current = fallback;
+          editGeneration.current = 0;
+          setDraft(fallback);
+          setRevision(0);
+          setHasSaved(false);
+          setDirty(Boolean(local));
+          setValidationErrors({});
+          setExpandedId(null);
+          setDeletingId(null);
+          setConfirmReload(false);
+          setLoadError(error.message || "Could not load saved section data.");
         }
       } finally {
         if (!controller.signal.aborted) setLoaded(true);
@@ -752,8 +771,8 @@ function KlinikoEditor({ section, config }) {
 
     if (saveLock.current || uploadLock.current) return;
 
-    if (!loaded || loadError || revision === null) {
-      toast.error("Reload this section before saving.");
+    if (!loaded || revision === null) {
+      toast.error("The editor is still loading. Please wait before saving.");
       return;
     }
 
@@ -999,11 +1018,13 @@ function KlinikoEditor({ section, config }) {
 
         <div className="flex items-center gap-2 rounded-full bg-[var(--accent-soft)] px-4 py-2 text-xs font-bold text-[var(--accent)]">
           {dirty ? <AlertCircle size={16} /> : <CheckCircle2 size={16} />}
-          {dirty
-            ? "Unsaved changes"
-            : hasSaved
-              ? "Saved to MongoDB"
-              : "No database record"}
+          {loadError
+            ? "Draft mode — database unavailable"
+            : dirty
+              ? "Unsaved changes"
+              : hasSaved
+                ? "Saved to MongoDB"
+                : "No database record"}
         </div>
       </header>
 
@@ -1014,10 +1035,12 @@ function KlinikoEditor({ section, config }) {
 
       {loadError && (
         <div
-          role="alert"
-          className="rounded-xl border border-red-400 bg-red-500/10 p-4 text-sm text-red-600"
+          role="status"
+          className="rounded-xl border border-amber-400 bg-amber-500/10 p-4 text-sm text-amber-700"
         >
-          {loadError}
+          Saved data could not be loaded: {loadError}. You can still edit this
+          section; your draft is kept in this browser. Retry loading before
+          saving if this section already has data.
           <button
             type="button"
             onClick={() => setLoadVersion((value) => value + 1)}
@@ -1055,161 +1078,157 @@ function KlinikoEditor({ section, config }) {
           Loading section from MongoDB...
         </div>
       ) : (
-        !loadError && (
-          <>
-            <section className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
-              <div className="border-b border-[var(--border)] p-5 sm:p-7">
-                <h2 className="text-lg font-bold">Section Content</h2>
+        <>
+          <section className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
+            <div className="border-b border-[var(--border)] p-5 sm:p-7">
+              <h2 className="text-lg font-bold">Section Content</h2>
 
-                <p className="mt-1 text-xs text-[var(--muted)]">
-                  Editing {languageName}.
-                  <span className="ml-1 text-red-500">*</span> English fields
-                  are required.
-                </p>
+              <p className="mt-1 text-xs text-[var(--muted)]">
+                Editing {languageName}.
+                <span className="ml-1 text-red-500">*</span> English fields are
+                required.
+              </p>
+            </div>
+
+            <div className="grid gap-6 p-5 sm:grid-cols-2 sm:p-7">
+              {config.fields.map((field) => (
+                <div
+                  key={field.key}
+                  className={
+                    ["badge", "title", "description"].includes(field.key)
+                      ? "sm:col-span-2"
+                      : ""
+                  }
+                >
+                  {renderField(field, draft.content)}
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {config.cardFields && (
+            <section className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] p-5 sm:p-7">
+                <div>
+                  <h2 className="text-lg font-bold">
+                    {config.cardName} Cards ({draft.cards.length})
+                  </h2>
+                  <p className="mt-1 text-xs text-[var(--muted)]">
+                    Manage repeatable items for this section.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={addCard}
+                  disabled={busy}
+                  className="flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                >
+                  <Plus size={17} />
+                  Add {config.cardName}
+                </button>
               </div>
 
-              <div className="grid gap-6 p-5 sm:grid-cols-2 sm:p-7">
-                {config.fields.map((field) => (
+              <div className="space-y-3 p-5 sm:p-7">
+                {draft.cards.length === 0 && (
+                  <p className="rounded-xl border border-dashed border-[var(--border)] p-5 text-sm text-[var(--muted)]">
+                    No cards added yet.
+                  </p>
+                )}
+
+                {draft.cards.map((card, index) => (
                   <div
-                    key={field.key}
-                    className={
-                      ["badge", "title", "description"].includes(field.key)
-                        ? "sm:col-span-2"
-                        : ""
-                    }
+                    key={card.id}
+                    className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-soft)]"
                   >
-                    {renderField(field, draft.content)}
+                    <div className="flex items-center gap-3 p-4">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedId(expandedId === card.id ? null : card.id)
+                        }
+                        aria-expanded={expandedId === card.id}
+                        className="flex flex-1 items-center justify-between text-left text-sm font-semibold"
+                      >
+                        {config.cardName} {index + 1}
+                        <ChevronDown
+                          size={18}
+                          className={`transition-transform ${
+                            expandedId === card.id ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setDeletingId(card.id)}
+                        aria-label={`Remove ${config.cardName} ${index + 1}`}
+                        className="rounded-lg p-2 text-red-500 hover:bg-red-500/10"
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                    </div>
+
+                    {deletingId === card.id && (
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-red-300 bg-red-500/5 p-4 text-sm">
+                        <span>Remove this {config.cardName}?</span>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setDeletingId(null)}
+                            className="rounded-lg border border-[var(--border)] px-3 py-2"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => removeCard(card.id)}
+                            className="rounded-lg bg-red-600 px-3 py-2 font-bold text-white"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {expandedId === card.id && (
+                      <div className="grid gap-5 border-t border-[var(--border)] p-4 sm:grid-cols-2">
+                        {config.cardFields.map((field) => (
+                          <div
+                            key={field.key}
+                            className={
+                              [
+                                "description",
+                                "review",
+                                "bio",
+                                "excerpt",
+                              ].includes(field.key)
+                                ? "sm:col-span-2"
+                                : ""
+                            }
+                          >
+                            {renderField(field, card, card.id)}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
             </section>
+          )}
 
-            {config.cardFields && (
-              <section className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] p-5 sm:p-7">
-                  <div>
-                    <h2 className="text-lg font-bold">
-                      {config.cardName} Cards ({draft.cards.length})
-                    </h2>
-                    <p className="mt-1 text-xs text-[var(--muted)]">
-                      Manage repeatable items for this section.
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={addCard}
-                    disabled={busy}
-                    className="flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
-                  >
-                    <Plus size={17} />
-                    Add {config.cardName}
-                  </button>
-                </div>
-
-                <div className="space-y-3 p-5 sm:p-7">
-                  {draft.cards.length === 0 && (
-                    <p className="rounded-xl border border-dashed border-[var(--border)] p-5 text-sm text-[var(--muted)]">
-                      No cards added yet.
-                    </p>
-                  )}
-
-                  {draft.cards.map((card, index) => (
-                    <div
-                      key={card.id}
-                      className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-soft)]"
-                    >
-                      <div className="flex items-center gap-3 p-4">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedId(
-                              expandedId === card.id ? null : card.id,
-                            )
-                          }
-                          aria-expanded={expandedId === card.id}
-                          className="flex flex-1 items-center justify-between text-left text-sm font-semibold"
-                        >
-                          {config.cardName} {index + 1}
-                          <ChevronDown
-                            size={18}
-                            className={`transition-transform ${
-                              expandedId === card.id ? "rotate-180" : ""
-                            }`}
-                          />
-                        </button>
-
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => setDeletingId(card.id)}
-                          aria-label={`Remove ${config.cardName} ${index + 1}`}
-                          className="rounded-lg p-2 text-red-500 hover:bg-red-500/10"
-                        >
-                          <Trash2 size={18} />
-                        </button>
-                      </div>
-
-                      {deletingId === card.id && (
-                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-red-300 bg-red-500/5 p-4 text-sm">
-                          <span>Remove this {config.cardName}?</span>
-                          <div className="flex gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setDeletingId(null)}
-                              className="rounded-lg border border-[var(--border)] px-3 py-2"
-                            >
-                              Cancel
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => removeCard(card.id)}
-                              className="rounded-lg bg-red-600 px-3 py-2 font-bold text-white"
-                            >
-                              Remove
-                            </button>
-                          </div>
-                        </div>
-                      )}
-
-                      {expandedId === card.id && (
-                        <div className="grid gap-5 border-t border-[var(--border)] p-4 sm:grid-cols-2">
-                          {config.cardFields.map((field) => (
-                            <div
-                              key={field.key}
-                              className={
-                                [
-                                  "description",
-                                  "review",
-                                  "bio",
-                                  "excerpt",
-                                ].includes(field.key)
-                                  ? "sm:col-span-2"
-                                  : ""
-                              }
-                            >
-                              {renderField(field, card, card.id)}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            <AdminStickyFooter
-              onReload={reloadDraft}
-              onSave={saveDraft}
-              saving={saving}
-              busy={busy || Boolean(loadError)}
-              saveLabel="Save Section"
-              savingLabel="Saving..."
-            />
-          </>
-        )
+          <AdminStickyFooter
+            onReload={reloadDraft}
+            onSave={saveDraft}
+            saving={saving}
+            busy={busy}
+            saveLabel="Save Section"
+            savingLabel="Saving..."
+          />
+        </>
       )}
     </div>
   );
